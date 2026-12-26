@@ -6,6 +6,7 @@ import { createPreview } from './preview';
 import { createSidebar } from './sidebar';
 import { createSupportPrompt } from './support';
 import { createTransport } from './transport';
+import { createViewSwitch } from './views';
 import './styles.css';
 
 export interface AppShell {
@@ -16,11 +17,15 @@ export interface AppShell {
 export function mountApp(root: HTMLElement, store: TripStore, playback: PlaybackApi): AppShell {
   void loadFonts().catch(() => undefined);
   const sidebar = createSidebar(store, playback);
-  const preview = createPreview(store);
+  const preview = createPreview(store, () => playback.exitRecordMode());
   const supportPrompt = createSupportPrompt();
   const transport = createTransport(playback, supportPrompt.open);
-  const app = h('div', { class: 'rr-app' }, sidebar.el, preview.el, transport.el, createAttribution(), supportPrompt.el);
+  const views = createViewSwitch((view) => {
+    app.dataset.view = view;
+  });
+  const app = h('div', { class: 'rr-app' }, sidebar.el, preview.el, transport.el, createAttribution(), views.el, supportPrompt.el);
   app.style.setProperty('--rr-font', FONT_FAMILY);
+  views.select(store.get().stops.length >= 2 ? 'preview' : 'trip');
   root.replaceChildren(app);
 
   const syncTrip = (trip: Trip): void => {
@@ -45,6 +50,7 @@ export function mountApp(root: HTMLElement, store: TripStore, playback: Playback
     sidebar.syncPlayback(snapshot);
     preview.syncPlayback(snapshot);
     transport.syncPlayback(snapshot);
+    views.syncPlayback(snapshot);
   };
 
   store.subscribe(syncTrip);

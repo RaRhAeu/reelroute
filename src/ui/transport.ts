@@ -1,4 +1,4 @@
-import type { PlaybackApi, PlaybackSnapshot, Trip } from '../types';
+import type { ExportAction, PlaybackApi, PlaybackSnapshot, Trip } from '../types';
 import { h, setHidden, setText } from './dom';
 import { formatDistance, formatTime } from './format';
 import { icon } from './icons';
@@ -8,6 +8,12 @@ export interface Transport {
   syncTrip(trip: Trip): void;
   syncPlayback(snapshot: PlaybackSnapshot): void;
 }
+
+const EXPORT_LABELS: Record<ExportAction, string> = {
+  render: 'Export video',
+  save: 'Save video',
+  browser: 'Export in browser',
+};
 
 function clampProgress(value: number): number {
   if (!Number.isFinite(value)) {
@@ -103,7 +109,7 @@ export function createTransport(playback: PlaybackApi, onExportStart: () => void
       exportButton.dataset.progress = String(Math.round(progress * 100));
     } else {
       exportFill.style.transform = 'scaleX(0)';
-      setText(exportLabel, 'Export video');
+      setText(exportLabel, EXPORT_LABELS[snapshot.exportAction]);
       delete exportButton.dataset.progress;
     }
     setHidden(spinner, !snapshot.routing);
@@ -142,7 +148,9 @@ export function createTransport(playback: PlaybackApi, onExportStart: () => void
   recordButton.addEventListener('click', () => playback.enterRecordMode());
   cancelButton.addEventListener('click', () => playback.cancelExport());
   exportButton.addEventListener('click', () => {
-    onExportStart();
+    if (playback.snapshot().exportAction === 'render') {
+      onExportStart();
+    }
     playback.exportVideo().catch((error: unknown) => {
       if (error instanceof DOMException && error.name === 'AbortError') {
         return;

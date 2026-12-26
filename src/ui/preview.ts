@@ -5,6 +5,8 @@ import { h, setHidden, setText } from './dom';
 import { icon } from './icons';
 
 const PREVIEW_PADDING = 26;
+const COMPACT_PREVIEW_PADDING = 10;
+const COMPACT_PREVIEW_SIZE = 480;
 const HINT_MS = 3200;
 const IDLE_MS = 2200;
 
@@ -17,7 +19,7 @@ export interface Preview {
   fit(): void;
 }
 
-export function createPreview(store: TripStore): Preview {
+export function createPreview(store: TripStore, onExitRecord: () => void): Preview {
   const stage = h('div', { class: 'rr-stage' });
   const stageFrame = h('div', { class: 'rr-stage-frame' }, stage);
   const emptyTitle = h('h2', { class: 'rr-empty__title' });
@@ -30,8 +32,14 @@ export function createPreview(store: TripStore): Preview {
   const fpsChip = h('span', { class: 'rr-chip rr-chip--fps' });
   const scaleChip = h('span', { class: 'rr-chip rr-chip--scale' });
   const bar = h('div', { class: 'rr-preview__bar' }, h('span', { class: 'rr-preview__heading', text: 'Preview' }), formatChip, sizeChip, fpsChip, h('span', { class: 'rr-preview__spacer' }), scaleChip);
-  const hint = h('div', { class: 'rr-record-hint', text: 'Space  play / pause   ·   F  fullscreen   ·   Esc  exit' });
-  const el = h('main', { class: 'rr-preview' }, bar, viewport, hint);
+  const hint = h(
+    'div',
+    { class: 'rr-record-hint' },
+    h('span', { class: 'rr-record-hint__keys', text: 'Space  play / pause   ·   F  fullscreen   ·   Esc  exit' }),
+    h('span', { class: 'rr-record-hint__touch', text: 'Tap the video to show the exit button' }),
+  );
+  const exitRecord = h('button', { class: 'rr-record-exit', attrs: { type: 'button', 'aria-label': 'Exit record mode' } }, icon('close', 20));
+  const el = h('main', { class: 'rr-preview' }, bar, viewport, hint, exitRecord);
 
   let aspect: AspectId = '9:16';
   let recordMode = false;
@@ -42,7 +50,8 @@ export function createPreview(store: TripStore): Preview {
     const size = ASPECTS[aspect];
     const width = size.width / STAGE_PIXEL_RATIO;
     const height = size.height / STAGE_PIXEL_RATIO;
-    const padding = recordMode ? 0 : PREVIEW_PADDING;
+    const compact = Math.min(viewport.clientWidth, viewport.clientHeight) < COMPACT_PREVIEW_SIZE;
+    const padding = recordMode ? 0 : compact ? COMPACT_PREVIEW_PADDING : PREVIEW_PADDING;
     const availableWidth = Math.max(40, viewport.clientWidth - padding * 2);
     const availableHeight = Math.max(40, viewport.clientHeight - padding * 2);
     const scale = Math.min(availableWidth / width, availableHeight / height);
@@ -64,6 +73,8 @@ export function createPreview(store: TripStore): Preview {
   };
 
   el.addEventListener('mousemove', markActive);
+  el.addEventListener('pointerdown', markActive);
+  exitRecord.addEventListener('click', onExitRecord);
   emptyDemo.addEventListener('click', () => store.set(createDemoTrip()));
   window.addEventListener('resize', fit);
   new ResizeObserver(fit).observe(viewport);

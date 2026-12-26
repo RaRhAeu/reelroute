@@ -8,6 +8,8 @@ import { drawHud, parseSpritePack, prepareHud, setCarSprites } from '../hud';
 import { loadCustomModel } from '../models';
 import { clearCustomCar, loadCustomCar, saveCustomCar } from './modelStore';
 import type { StoredModel } from './modelStore';
+import { detectSaveRoute, downloadFile, openInBrowser } from './save';
+import type { SaveRoute } from './save';
 import { ASPECTS, STAGE_PIXEL_RATIO } from '../types';
 import type {
   Engine,
@@ -79,6 +81,9 @@ export class Player implements PlaybackApi {
   private appliedAspect: string | null = null;
   private routeAbort: AbortController | null = null;
   private exportAbort: AbortController | null = null;
+  private exportFile: File | null = null;
+  private sharing = false;
+  private saveRoute: SaveRoute = detectSaveRoute();
   private debounceHandle = 0;
   private pendingApply: { trip: Trip; route: ResolvedLeg[] } | null = null;
   private applying: Promise<void> | null = null;
@@ -98,6 +103,7 @@ export class Player implements PlaybackApi {
     routing: false,
     exporting: false,
     exportProgress: 0,
+    exportAction: this.saveRoute === 'browser' ? 'browser' : 'render',
     recordMode: false,
     totalKm: 0,
     message: null,
@@ -227,6 +233,10 @@ export class Player implements PlaybackApi {
   }
 
   async exportVideo(): Promise<void> {
+    if (this.exportFile) {
+      await this.shareExportFile(this.exportFile);
+      return;
+    }
     const engine = this.engine;
     const hudCanvas = this.hudCanvas;
     const hudContext = this.hudContext;
@@ -237,6 +247,11 @@ export class Player implements PlaybackApi {
     }
     if (this.state.duration <= 0) {
       this.patch({ message: 'Add at least two stops before exporting.' });
+      return;
+    }
+    if (this.saveRoute === 'browser') {
+      openInBrowser(this.trip);
+      this.patch({ message: 'Opened in your browser. Export the video there.' });
       return;
     }
     const size = this.stageSize();
@@ -274,16 +289,15 @@ export class Player implements PlaybackApi {
           this.patch({ exportProgress: total > 0 ? done / total : 0, time: total > 0 ? (done / total) * outputDuration : 0 });
         },
       });
-      const url = URL.createObjectURL(result.blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `reelroute-${fileSlug(trip)}.${result.extension}`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-      const megabytes = (result.blob.size / 1048576).toFixed(1);
-      this.patch({ message: `Saved ${anchor.download} (${megabytes} MB)` });
+      const file = new File([result.blob], `reelroute-${fileSlug(trip)}.${result.extension}`, { type: result.mimeType });
+      const megabytes = (file.size / 1048576).toFixed(1);
+      if (this.saveRoute === 'share') {
+        this.exportFile = file;
+        this.patch({ exportAction: 'save', message: `Video ready (${megabytes} MB). Tap Save video.` });
+      } else {
+        downloadFile(file);
+        this.patch({ message: `Saved ${file.name} (${megabytes} MB)` });
+      }
     } catch (error) {
       const aborted = error instanceof DOMException && error.name === 'AbortError';
       this.patch({ message: aborted ? 'Export cancelled.' : `Export failed: ${error instanceof Error ? error.message : String(error)}` });
@@ -296,6 +310,29 @@ export class Player implements PlaybackApi {
 
   cancelExport(): void {
     this.exportAbort?.abort();
+  }
+
+  private async shareExportFile(file: File): Promise<void> {
+    if (this.sharing) return;
+    this.sharing = true;
+    try {
+      await navigator.share({ files: [file] });
+      this.exportFile = null;
+      this.patch({ exportAction: 'render', message: `Shared ${file.name}` });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      this.exportFile = null;
+      this.saveRoute = 'browser';
+      this.patch({ exportAction: 'browser', message: 'Sharing is not available here. Export in your browser instead.' });
+    } finally {
+      this.sharing = false;
+    }
+  }
+
+  private dropExportFile(): void {
+    if (!this.exportFile) return;
+    this.exportFile = null;
+    this.patch({ exportAction: 'render', message: null });
   }
 
   enterRecordMode(): void {
@@ -318,6 +355,7 @@ export class Player implements PlaybackApi {
 
   async setCustomCarModel(file: File | null): Promise<void> {
     if (!this.engine) return;
+    this.dropExportFile();
     if (!file) {
       this.customCar = null;
       this.engine.setCustomModel('car', null);
@@ -410,6 +448,7 @@ export class Player implements PlaybackApi {
 
   private onTripChanged(trip: Trip): void {
     this.trip = trip;
+    this.dropExportFile();
     if (this.state.exporting) return;
     if (this.preloading) {
       this.preloadToken += 1;

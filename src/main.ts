@@ -1,6 +1,7 @@
 import { Player } from './app/player';
-import { createDemoTrip, createTripStore, STORAGE_KEY } from './data';
+import { createDemoTrip, createTripStore, STORAGE_KEY, takeLinkedTrip } from './data';
 import { loadFonts } from './fonts';
+import { setupTelegram } from './telegram';
 import { mountApp } from './ui';
 
 declare global {
@@ -23,11 +24,15 @@ async function start(): Promise<void> {
   await loadFonts();
   const firstVisit = isFirstVisit();
   const store = createTripStore();
-  if (firstVisit || new URLSearchParams(window.location.search).has('demo')) {
+  const linkedTrip = takeLinkedTrip();
+  if (linkedTrip) {
+    store.set(linkedTrip);
+  } else if (firstVisit || new URLSearchParams(window.location.search).has('demo')) {
     store.set(createDemoTrip());
   }
   const player = new Player(store);
   const shell = mountApp(root, store, player);
+  setupTelegram();
   window.__reelroute = { store, player };
   await player.attach(shell);
 }

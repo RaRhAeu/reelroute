@@ -30,6 +30,7 @@ let state: PlaybackSnapshot = {
   routing: false,
   exporting: false,
   exportProgress: 0,
+  exportAction: 'render',
   recordMode: false,
   totalKm: 0,
   message: null,

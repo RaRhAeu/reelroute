@@ -172,6 +172,8 @@ export interface ExportResult {
   codec: string;
 }
 
+export type ExportAction = 'render' | 'save' | 'browser';
+
 export interface PlaybackSnapshot {
   time: number;
   duration: number;
@@ -180,6 +182,7 @@ export interface PlaybackSnapshot {
   routing: boolean;
   exporting: boolean;
   exportProgress: number;
+  exportAction: ExportAction;
   recordMode: boolean;
   totalKm: number;
   message: string | null;
