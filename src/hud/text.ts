@@ -1,8 +1,16 @@
 import { FONT_FAMILY } from '../fonts';
+import { formatNumber, t } from '../i18n';
 import type { Trip } from '../types';
 
 const EMOJI_FAMILY = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
 const ELLIPSIS = '\u2026';
+const HUD_SAMPLE = [
+  t.hud.stop,
+  t.hud.ofTheWorld,
+  ...Object.values(t.hud.units),
+  ...Object.values(t.hud.travelled),
+  ...[1, 2, 5].flatMap((count) => [t.hud.countries(count), t.hud.cities(count)]),
+];
 
 export function font(weight: number, size: number): string {
   return `${weight} ${size}px ${FONT_FAMILY}, ${EMOJI_FAMILY}`;
@@ -14,7 +22,8 @@ export async function prepareHud(trip: Trip): Promise<void> {
     trip.settings.subtitle,
     ...trip.stops.map((stop) => stop.name),
     ...trip.stops.map((stop) => flagEmoji(stop.countryCode) ?? ''),
-    `0123456789,. km mi Stop${ELLIPSIS}`,
+    `${formatNumber(1234567890.5, 1)}%${ELLIPSIS}`,
+    ...HUD_SAMPLE,
   ].join(' ');
   await Promise.all([500, 600, 700].map((weight) => document.fonts.load(font(weight, 16), sample)));
 }

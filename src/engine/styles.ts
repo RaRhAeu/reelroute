@@ -1,5 +1,6 @@
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification, SkySpecification, StyleSpecification } from 'maplibre-gl';
 import { DETAIL_CREDIT, MOSAIC_CREDIT } from '../attribution';
+import { language } from '../i18n';
 import type { MapStyleId, Trip } from '../types';
 
 const STYLE_BASE = 'https://tiles.openfreemap.org/styles/';
@@ -47,6 +48,19 @@ export interface LayerState {
   id: string;
   visible: boolean;
   filter?: FilterSpecification;
+}
+
+const NAME_FIELD = /"name[:_"]/;
+
+function localizeLabels(layers: LayerSpecification[]): void {
+  if (language === 'en') return;
+  const localized: ExpressionSpecification = ['coalesce', ['get', `name:${language}`], ['get', 'name:latin'], ['get', 'name']];
+  for (const layer of layers) {
+    if (layer.type !== 'symbol') continue;
+    const field = layer.layout?.['text-field'];
+    if (field === undefined || !NAME_FIELD.test(JSON.stringify(field))) continue;
+    layer.layout = { ...layer.layout, 'text-field': localized };
+  }
 }
 
 const cache = new Map<string, Promise<StyleSpecification | null>>();
@@ -120,6 +134,7 @@ export function layerStates(prepared: PreparedStyle, trip: Trip): LayerState[] {
 }
 
 function withMapLabels(prepared: PreparedStyle, trip: Trip): PreparedStyle {
+  localizeLabels(prepared.style.layers);
   const states = new Map(layerStates(prepared, trip).map((state) => [state.id, state]));
   for (const layer of prepared.style.layers) {
     const state = states.get(layer.id);

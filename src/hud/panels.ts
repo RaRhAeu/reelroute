@@ -1,3 +1,4 @@
+import { formatNumber, t } from '../i18n';
 import type { FrameState, Trip } from '../types';
 import { type Rgb, INK, WHITE, css, luminance, mix } from './color';
 import { type Rect, clamp, clamp01 } from './geometry';
@@ -5,6 +6,7 @@ import { drawModeIcon } from './icons';
 import { type TextBlock, capBaseline, fitBlock, font } from './text';
 
 const KM_PER_MILE = 1.609344;
+const GROUP_SEPARATOR = formatNumber(1000).charAt(1);
 
 export interface TitleLayout {
   rect: Rect;
@@ -125,6 +127,10 @@ export function drawTitle(
   ctx.restore();
 }
 
+function plainLength(digits: string): number {
+  return digits.split(GROUP_SEPARATOR).join('').length;
+}
+
 function slotCells(value: number): number {
   const magnitude = Math.log10(Math.max(1, value));
   return magnitude + 1;
@@ -149,16 +155,16 @@ export function layoutDistance(
   const factor = settings.units === 'mi' ? 1 / KM_PER_MILE : 1;
   const traveled = clamp(frame.traveledKm, 0, frame.totalKm);
   const shown = Math.round(traveled * factor);
-  const digits = shown.toLocaleString('en-US');
-  const unit = settings.units === 'mi' ? 'mi' : 'km';
+  const digits = formatNumber(shown);
+  const unit = t.hud.units[settings.units];
   const numberSize = 21 * scale;
   const unitSize = 13 * scale;
   ctx.font = font(700, numberSize);
   let cell = 0;
   for (let digit = 0; digit <= 9; digit += 1) cell = Math.max(cell, ctx.measureText(String(digit)).width);
-  const separator = ctx.measureText(',').width;
+  const separator = ctx.measureText(GROUP_SEPARATOR).width;
   const smooth = traveled * factor;
-  const exact = digits.replace(/,/g, '').length * cell + (digits.length - digits.replace(/,/g, '').length) * separator;
+  const exact = plainLength(digits) * cell + (digits.length - plainLength(digits)) * separator;
   const slot = Math.max(exact, slotCells(smooth) * cell + slotSeparators(smooth) * separator);
   ctx.font = font(600, unitSize);
   const unitWidth = ctx.measureText(unit).width;
@@ -216,13 +222,13 @@ export function drawDistance(
   ctx.font = font(700, layout.numberSize);
   ctx.fillStyle = css(WHITE);
   const baseline = capBaseline(rect.y, rect.h, layout.numberSize);
-  const separator = ctx.measureText(',').width;
+  const separator = ctx.measureText(GROUP_SEPARATOR).width;
   const slotRight = centerX + ring + 11 * scale + layout.slot;
-  const plain = layout.digits.replace(/,/g, '').length;
+  const plain = plainLength(layout.digits);
   const exact = plain * layout.cell + (layout.digits.length - plain) * separator;
   let cursor = slotRight - (layout.slot - exact) / 2;
   for (const char of Array.from(layout.digits).reverse()) {
-    const width = char === ',' ? separator : layout.cell;
+    const width = char === GROUP_SEPARATOR ? separator : layout.cell;
     ctx.fillText(char, cursor - width / 2, baseline);
     cursor -= width;
   }

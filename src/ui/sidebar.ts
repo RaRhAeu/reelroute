@@ -1,4 +1,5 @@
 import { createDemoTrip, parseTrip } from '../data';
+import { formatNumber, t } from '../i18n';
 import { ASPECTS, MAP_STYLES } from '../types';
 import type { AspectId, MapCitiesId, MapStyleId, PlaybackApi, PlaybackSnapshot, Trip, TripSettings, TripStore } from '../types';
 import { confirmButton, group, row, segmented, slider, swatches, textField, toggle } from './controls';
@@ -6,53 +7,44 @@ import type { Control } from './controls';
 import { h, setHidden, setText } from './dom';
 import { icon, logoMark } from './icons';
 import { addStop, createItinerary } from './itinerary';
+import { createLanguageSelect } from './language';
 import { createPlaceSearch } from './search';
 import { createSupport } from './support';
 
 type TabId = 'route' | 'look' | 'camera' | 'vehicle';
 
 const TABS: Array<{ id: TabId; label: string }> = [
-  { id: 'route', label: 'Route' },
-  { id: 'look', label: 'Look' },
-  { id: 'camera', label: 'Camera' },
-  { id: 'vehicle', label: 'Vehicle' },
+  { id: 'route', label: t.tabs.route },
+  { id: 'look', label: t.tabs.look },
+  { id: 'camera', label: t.tabs.camera },
+  { id: 'vehicle', label: t.tabs.vehicle },
 ];
 
-const MAP_STYLE_LABELS: Record<MapStyleId, string> = {
-  satellite: 'Satellite',
-  streets: 'Streets',
-  light: 'Light',
-  dark: 'Dark',
-};
+const MAP_STYLE_LABELS: Record<MapStyleId, string> = t.look.mapStyles;
 
-const ASPECT_LABELS: Record<AspectId, string> = {
-  '9:16': 'Reel',
-  '4:5': 'Portrait',
-  '1:1': 'Square',
-  '16:9': 'Wide',
-};
+const ASPECT_LABELS: Record<AspectId, string> = t.look.aspects;
 
 const ROUTE_COLORS = [
-  { value: '#ff5630', label: 'Signal orange' },
-  { value: '#ff2d6f', label: 'Hot pink' },
-  { value: '#ffb400', label: 'Amber' },
-  { value: '#f4ff3a', label: 'Lemon' },
-  { value: '#25e07b', label: 'Mint' },
-  { value: '#19d3ff', label: 'Cyan' },
-  { value: '#4f7cff', label: 'Cobalt' },
-  { value: '#b26bff', label: 'Violet' },
-  { value: '#ffffff', label: 'White' },
+  { value: '#ff5630', label: t.colors.orange },
+  { value: '#ff2d6f', label: t.colors.pink },
+  { value: '#ffb400', label: t.colors.amber },
+  { value: '#f4ff3a', label: t.colors.lemon },
+  { value: '#25e07b', label: t.colors.mint },
+  { value: '#19d3ff', label: t.colors.cyan },
+  { value: '#4f7cff', label: t.colors.cobalt },
+  { value: '#b26bff', label: t.colors.violet },
+  { value: '#ffffff', label: t.colors.white },
 ];
 
 const CAR_COLORS = [
-  { value: '#ffffff', label: 'White' },
-  { value: '#c9ced6', label: 'Silver' },
-  { value: '#4a5059', label: 'Graphite' },
-  { value: '#111318', label: 'Black' },
-  { value: '#d62839', label: 'Red' },
-  { value: '#1f6feb', label: 'Blue' },
-  { value: '#f6c21c', label: 'Yellow' },
-  { value: '#1f8a5b', label: 'Green' },
+  { value: '#ffffff', label: t.colors.white },
+  { value: '#c9ced6', label: t.colors.silver },
+  { value: '#4a5059', label: t.colors.graphite },
+  { value: '#111318', label: t.colors.black },
+  { value: '#d62839', label: t.colors.red },
+  { value: '#1f6feb', label: t.colors.blue },
+  { value: '#f6c21c', label: t.colors.yellow },
+  { value: '#1f8a5b', label: t.colors.green },
 ];
 
 export interface Sidebar {
@@ -80,7 +72,7 @@ function slugify(value: string): string {
 }
 
 function signed(value: number, digits: number): string {
-  const fixed = value.toFixed(digits);
+  const fixed = formatNumber(value, digits);
   return value > 0 ? `+${fixed}` : fixed;
 }
 
@@ -95,19 +87,21 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
   };
 
   const summary = h('span', { class: 'rr-brand__summary' });
+  const languageSelect = createLanguageSelect();
   const brand = h(
     'header',
     { class: 'rr-brand' },
     logoMark(30),
-    h('div', { class: 'rr-brand__text' }, h('span', { class: 'rr-brand__name', text: 'Reelroute' }), h('span', { class: 'rr-brand__tag', text: 'Animated trip maps for vertical video' })),
+    h('div', { class: 'rr-brand__text' }, h('span', { class: 'rr-brand__name', text: 'Reelroute' }), h('span', { class: 'rr-brand__tag', text: t.brand.tag })),
     summary,
+    languageSelect.el,
   );
 
   const itinerary = createItinerary(store);
   const search = createPlaceSearch({
     id: 'rr-search',
-    placeholder: 'Add a stop: city, airport, address or lat, lng',
-    label: 'Add a stop',
+    placeholder: t.route.addStopPlaceholder,
+    label: t.route.addStop,
     onPick: (place) => {
       addStop(store, place);
       panels.scrollTo({ top: panels.scrollHeight });
@@ -122,22 +116,22 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
   };
   setFileStatus('');
 
-  const demoButton = confirmButton(icon('spark', 16), 'Load demo trip', 'Replace current trip?', 'rr-btn rr-btn--ghost rr-btn-demo', () => {
+  const demoButton = confirmButton(icon('spark', 16), t.file.demo, t.file.demoConfirm, 'rr-btn rr-btn--ghost rr-btn-demo', () => {
     store.set(createDemoTrip());
-    setFileStatus('Demo trip loaded.');
+    setFileStatus(t.file.demoLoaded);
   });
-  const clearButton = confirmButton(icon('trash', 16), 'Clear trip', 'Click again to clear', 'rr-btn rr-btn--ghost rr-btn--danger rr-btn-clear', () => {
+  const clearButton = confirmButton(icon('trash', 16), t.file.clear, t.file.clearConfirm, 'rr-btn rr-btn--ghost rr-btn--danger rr-btn-clear', () => {
     store.update((draft) => {
       draft.stops = [];
       draft.legs = [];
       draft.settings.title = '';
       draft.settings.subtitle = '';
     });
-    setFileStatus('Trip cleared. Your look and camera settings were kept.');
+    setFileStatus(t.file.cleared);
   });
 
   const importInput = h('input', { class: 'rr-file-input rr-import-input', attrs: { type: 'file', accept: '.json,application/json', tabindex: '-1' } });
-  const importButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn-import', attrs: { type: 'button' } }, icon('upload', 16), h('span', { class: 'rr-btn__label', text: 'Import JSON' }));
+  const importButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn-import', attrs: { type: 'button' } }, icon('upload', 16), h('span', { class: 'rr-btn__label', text: t.file.importJson }));
   importButton.addEventListener('click', () => importInput.click());
   importInput.addEventListener('change', () => {
     const file = importInput.files?.[0];
@@ -153,14 +147,14 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
           throw new Error('not a trip');
         }
         store.set(trip);
-        setFileStatus(`Imported ${trip.stops.length} ${trip.stops.length === 1 ? 'stop' : 'stops'} from ${file.name}.`);
+        setFileStatus(t.file.imported(trip.stops.length, file.name));
       })
       .catch(() => {
-        setFileStatus(`${file.name} is not a Reelroute trip file.`, 'error');
+        setFileStatus(t.file.invalid(file.name), 'error');
       });
   });
 
-  const exportButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn-export-json', attrs: { type: 'button' } }, icon('download', 16), h('span', { class: 'rr-btn__label', text: 'Export JSON' }));
+  const exportButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn-export-json', attrs: { type: 'button' } }, icon('download', 16), h('span', { class: 'rr-btn__label', text: t.file.exportJson }));
   exportButton.addEventListener('click', () => {
     const trip = store.get();
     const blob = new Blob([JSON.stringify(trip, null, 2)], { type: 'application/json' });
@@ -171,19 +165,19 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-    setFileStatus(`Saved ${name}.`);
+    setFileStatus(t.file.saved(name));
   });
 
-  const title = textField({ name: 'title', label: 'Title', placeholder: 'Name your trip', maxLength: 80, onInput: (value) => patch((s) => { s.title = value; }) });
-  const subtitle = textField({ name: 'subtitle', label: 'Subtitle', placeholder: 'Dates, season or a short note', maxLength: 120, onInput: (value) => patch((s) => { s.subtitle = value; }) });
+  const title = textField({ name: 'title', label: t.route.title, placeholder: t.route.titlePlaceholder, maxLength: 80, onInput: (value) => patch((s) => { s.title = value; }) });
+  const subtitle = textField({ name: 'subtitle', label: t.route.subtitle, placeholder: t.route.subtitlePlaceholder, maxLength: 120, onInput: (value) => patch((s) => { s.subtitle = value; }) });
 
   const routePanel = h(
     'div',
     { class: 'rr-panel', data: { panel: 'route' } },
-    group('Trip', bind(title, (s) => s.title), bind(subtitle, (s) => s.subtitle)),
-    group('Stops', itinerary.el, search.el),
+    group(t.route.trip, bind(title, (s) => s.title), bind(subtitle, (s) => s.subtitle)),
+    group(t.route.stops, itinerary.el, search.el),
     group(
-      'Trip file',
+      t.file.title,
       h('div', { class: 'rr-btn-grid' }, demoButton.el, clearButton.el, importButton, exportButton, importInput),
       fileStatus,
     ),
@@ -193,11 +187,11 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
     'div',
     { class: 'rr-panel', data: { panel: 'look' } },
     group(
-      'Map style',
+      t.look.mapStyle,
       bind(
         segmented<MapStyleId>({
           name: 'mapStyle',
-          label: 'Map style',
+          label: t.look.mapStyle,
           variant: 'card',
           options: MAP_STYLES.map((style) => ({ value: style, label: MAP_STYLE_LABELS[style], content: h('span', { class: `rr-map-thumb rr-map-thumb--${style}` }) })),
           onSelect: (value) => patch((s) => { s.mapStyle = value; }),
@@ -206,11 +200,11 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
       ),
     ),
     group(
-      'Format',
+      t.look.format,
       bind(
         segmented<AspectId>({
           name: 'aspect',
-          label: 'Video format',
+          label: t.look.videoFormat,
           variant: 'card',
           options: (Object.keys(ASPECTS) as AspectId[]).map((aspect) => ({
             value: aspect,
@@ -224,32 +218,32 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
       ),
     ),
     group(
-      'Route line',
-      bind(swatches({ name: 'lineColor', label: 'Route color', colors: ROUTE_COLORS, onPick: (value) => patch((s) => { s.lineColor = value; }) }), (s) => s.lineColor),
-      bind(slider({ name: 'lineWidth', label: 'Line width', min: 1, max: 12, step: 0.5, format: (v) => `${v} px`, onInput: (value) => patch((s) => { s.lineWidth = value; }) }), (s) => s.lineWidth),
+      t.look.routeLine,
+      bind(swatches({ name: 'lineColor', label: t.look.routeColor, colors: ROUTE_COLORS, onPick: (value) => patch((s) => { s.lineColor = value; }) }), (s) => s.lineColor),
+      bind(slider({ name: 'lineWidth', label: t.look.lineWidth, min: 1, max: 12, step: 0.5, format: (v) => `${formatNumber(v, 1, 0)} px`, onInput: (value) => patch((s) => { s.lineWidth = value; }) }), (s) => s.lineWidth),
     ),
     group(
-      'On-screen elements',
-      bind(toggle({ name: 'showTitle', label: 'Title card', hint: 'Trip title and subtitle', onChange: (value) => patch((s) => { s.showTitle = value; }) }), (s) => s.showTitle),
-      bind(toggle({ name: 'showLabels', label: 'Stop labels', hint: 'Place names next to each stop', onChange: (value) => patch((s) => { s.showLabels = value; }) }), (s) => s.showLabels),
-      bind(toggle({ name: 'showFlags', label: 'Country flags', hint: 'Flag beside each stop label', onChange: (value) => patch((s) => { s.showFlags = value; }) }), (s) => s.showFlags),
-      bind(toggle({ name: 'showDistance', label: 'Distance counter', hint: 'Running total while travelling', onChange: (value) => patch((s) => { s.showDistance = value; }) }), (s) => s.showDistance),
-      bind(toggle({ name: 'showSummary', label: 'Trip summary', hint: 'End card with countries, cities and distance', onChange: (value) => patch((s) => { s.showSummary = value; }) }), (s) => s.showSummary),
+      t.look.elements,
+      bind(toggle({ name: 'showTitle', label: t.look.titleCard, hint: t.look.titleCardHint, onChange: (value) => patch((s) => { s.showTitle = value; }) }), (s) => s.showTitle),
+      bind(toggle({ name: 'showLabels', label: t.look.stopLabels, hint: t.look.stopLabelsHint, onChange: (value) => patch((s) => { s.showLabels = value; }) }), (s) => s.showLabels),
+      bind(toggle({ name: 'showFlags', label: t.look.flags, hint: t.look.flagsHint, onChange: (value) => patch((s) => { s.showFlags = value; }) }), (s) => s.showFlags),
+      bind(toggle({ name: 'showDistance', label: t.look.distance, hint: t.look.distanceHint, onChange: (value) => patch((s) => { s.showDistance = value; }) }), (s) => s.showDistance),
+      bind(toggle({ name: 'showSummary', label: t.look.summary, hint: t.look.summaryHint, onChange: (value) => patch((s) => { s.showSummary = value; }) }), (s) => s.showSummary),
     ),
     group(
-      'Map details',
-      bind(toggle({ name: 'showMapBorders', label: 'Country borders', hint: 'Border lines drawn on the map', onChange: (value) => patch((s) => { s.showMapBorders = value; }) }), (s) => s.showMapBorders),
-      bind(toggle({ name: 'showMapCountries', label: 'Country names', hint: 'Country labels drawn on the map', onChange: (value) => patch((s) => { s.showMapCountries = value; }) }), (s) => s.showMapCountries),
+      t.look.mapDetails,
+      bind(toggle({ name: 'showMapBorders', label: t.look.borders, hint: t.look.bordersHint, onChange: (value) => patch((s) => { s.showMapBorders = value; }) }), (s) => s.showMapBorders),
+      bind(toggle({ name: 'showMapCountries', label: t.look.countries, hint: t.look.countriesHint, onChange: (value) => patch((s) => { s.showMapCountries = value; }) }), (s) => s.showMapCountries),
       row(
-        'City names',
+        t.look.cities,
         bind(
           segmented<MapCitiesId>({
             name: 'mapCities',
-            label: 'City names on the map',
+            label: t.look.citiesLabel,
             options: [
-              { value: 'none', label: 'Off', title: 'No city names on the map' },
-              { value: 'capitals', label: 'Capitals', title: 'Only capital cities that are not stops on the trip' },
-              { value: 'all', label: 'All', title: 'Every city, town and other map label' },
+              { value: 'none', label: t.look.citiesNone, title: t.look.citiesNoneHint },
+              { value: 'capitals', label: t.look.citiesCapitals, title: t.look.citiesCapitalsHint },
+              { value: 'all', label: t.look.citiesAll, title: t.look.citiesAllHint },
             ],
             onSelect: (value) => patch((s) => { s.mapCities = value; }),
           }),
@@ -258,16 +252,16 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
       ),
     ),
     group(
-      'Units',
+      t.look.units,
       row(
-        'Distance in',
+        t.look.distanceIn,
         bind(
           segmented<'km' | 'mi'>({
             name: 'units',
-            label: 'Distance units',
+            label: t.look.distanceUnits,
             options: [
-              { value: 'km', label: 'Kilometres' },
-              { value: 'mi', label: 'Miles' },
+              { value: 'km', label: t.look.kilometres },
+              { value: 'mi', label: t.look.miles },
             ],
             onSelect: (value) => patch((s) => { s.units = value; }),
           }),
@@ -281,47 +275,47 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
     'div',
     { class: 'rr-panel', data: { panel: 'camera' } },
     group(
-      'Pace',
-      bind(slider({ name: 'speed', label: 'Speed', min: 0.25, max: 4, step: 0.05, format: (v) => `${v.toFixed(2)}×`, onInput: (value) => patch((s) => { s.speed = value; }) }), (s) => s.speed),
-      h('p', { class: 'rr-note', text: 'Higher speed makes a shorter video. Long trips usually look best between 1× and 2×.' }),
+      t.camera.pace,
+      bind(slider({ name: 'speed', label: t.camera.speed, min: 0.25, max: 4, step: 0.05, format: (v) => `${formatNumber(v, 2)}×`, onInput: (value) => patch((s) => { s.speed = value; }) }), (s) => s.speed),
+      h('p', { class: 'rr-note', text: t.camera.speedNote }),
     ),
     group(
-      'Video length',
+      t.camera.length,
       bind(
         segmented<string>({
           name: 'targetDurationPreset',
-          label: 'Video length',
+          label: t.camera.length,
           options: [
-            { value: '0', label: 'Auto' },
-            { value: '15', label: '15 s' },
-            { value: '30', label: '30 s' },
-            { value: '60', label: '60 s' },
-            { value: '90', label: '90 s' },
+            { value: '0', label: t.camera.auto },
+            { value: '15', label: t.camera.seconds(15) },
+            { value: '30', label: t.camera.seconds(30) },
+            { value: '60', label: t.camera.seconds(60) },
+            { value: '90', label: t.camera.seconds(90) },
           ],
           onSelect: (value) => patch((s) => { s.targetDuration = Number(value); }),
         }),
         (s) => String(s.targetDuration),
       ),
-      bind(slider({ name: 'targetDuration', label: 'Custom length', min: 0, max: 300, step: 1, format: (v) => (v <= 0 ? 'Auto' : `${Math.round(v)} s`), onInput: (value) => patch((s) => { s.targetDuration = Math.round(value); }) }), (s) => s.targetDuration),
-      h('p', { class: 'rr-note', text: 'Fits the whole trip into this length by speeding the animation up or slowing it down, for both playback and export. Auto keeps the natural pace, which gets long for trips with many stops.' }),
+      bind(slider({ name: 'targetDuration', label: t.camera.customLength, min: 0, max: 300, step: 1, format: (v) => (v <= 0 ? t.camera.auto : t.camera.seconds(Math.round(v))), onInput: (value) => patch((s) => { s.targetDuration = Math.round(value); }) }), (s) => s.targetDuration),
+      h('p', { class: 'rr-note', text: t.camera.lengthNote }),
     ),
     group(
-      'Camera',
-      bind(slider({ name: 'pitch', label: 'Pitch', min: 0, max: 75, step: 1, format: (v) => `${Math.round(v)}°`, onInput: (value) => patch((s) => { s.pitch = value; }) }), (s) => s.pitch),
-      bind(slider({ name: 'zoomOffset', label: 'Zoom offset', min: -3, max: 3, step: 0.1, format: (v) => signed(v, 1), onInput: (value) => patch((s) => { s.zoomOffset = Math.round(value * 10) / 10; }) }), (s) => s.zoomOffset),
-      bind(toggle({ name: 'rotateCamera', label: 'Rotate camera', hint: 'Turn the view to follow the direction of travel', onChange: (value) => patch((s) => { s.rotateCamera = value; }) }), (s) => s.rotateCamera),
+      t.camera.camera,
+      bind(slider({ name: 'pitch', label: t.camera.pitch, min: 0, max: 75, step: 1, format: (v) => `${Math.round(v)}°`, onInput: (value) => patch((s) => { s.pitch = value; }) }), (s) => s.pitch),
+      bind(slider({ name: 'zoomOffset', label: t.camera.zoomOffset, min: -3, max: 3, step: 0.1, format: (v) => signed(v, 1), onInput: (value) => patch((s) => { s.zoomOffset = Math.round(value * 10) / 10; }) }), (s) => s.zoomOffset),
+      bind(toggle({ name: 'rotateCamera', label: t.camera.rotate, hint: t.camera.rotateHint, onChange: (value) => patch((s) => { s.rotateCamera = value; }) }), (s) => s.rotateCamera),
     ),
     group(
-      'Frame rate',
+      t.camera.frameRate,
       row(
-        'Export at',
+        t.camera.exportAt,
         bind(
           segmented<'30' | '60'>({
             name: 'fps',
-            label: 'Frame rate',
+            label: t.camera.frameRate,
             options: [
-              { value: '30', label: '30 fps' },
-              { value: '60', label: '60 fps' },
+              { value: '30', label: t.camera.fps(30) },
+              { value: '60', label: t.camera.fps(60) },
             ],
             onSelect: (value) => patch((s) => { s.fps = value === '60' ? 60 : 30; }),
           }),
@@ -332,16 +326,16 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
   );
 
   const modelInput = h('input', { class: 'rr-file-input rr-model-input', attrs: { type: 'file', accept: '.glb,.gltf,.json,model/gltf-binary,model/gltf+json,application/json', tabindex: '-1' } });
-  const modelButtonLabel = h('span', { class: 'rr-btn__label', text: 'Use my own 3D model' });
+  const modelButtonLabel = h('span', { class: 'rr-btn__label', text: t.vehicle.useModel });
   const modelButton = h('button', { class: 'rr-btn rr-btn--solid rr-btn-model', attrs: { type: 'button' } }, icon('cube', 16), modelButtonLabel);
   const modelName = h('span', { class: 'rr-model__name' });
   const modelYaw = h('span', { class: 'rr-model__yaw' });
   const modelFile = h('div', { class: 'rr-model__file' }, icon('cube', 18), h('div', { class: 'rr-model__meta' }, modelName, modelYaw));
-  const modelEmpty = h('p', { class: 'rr-note rr-model__empty', text: 'No model loaded. Legs set to "My car" use the default car in white until a model is added.' });
+  const modelEmpty = h('p', { class: 'rr-note rr-model__empty', text: t.vehicle.empty });
   const modelUsage = h('p', { class: 'rr-note rr-model__usage' });
   const modelError = h('p', { class: 'rr-note rr-model__error', attrs: { role: 'alert' }, data: { tone: 'error' } });
-  const rotateButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn-rotate', attrs: { type: 'button' } }, icon('rotate', 16), h('span', { class: 'rr-btn__label', text: 'Rotate model 90°' }));
-  const removeButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn--danger rr-btn-remove-model', attrs: { type: 'button' } }, icon('trash', 16), h('span', { class: 'rr-btn__label', text: 'Remove model' }));
+  const rotateButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn-rotate', attrs: { type: 'button' } }, icon('rotate', 16), h('span', { class: 'rr-btn__label', text: t.vehicle.rotateModel }));
+  const removeButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn--danger rr-btn-remove-model', attrs: { type: 'button' } }, icon('trash', 16), h('span', { class: 'rr-btn__label', text: t.vehicle.removeModel }));
   let modelBusy = false;
   let loadedModel: string | null = null;
   setHidden(modelError, true);
@@ -352,7 +346,7 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
     setHidden(modelEmpty, has);
     setText(modelName, loadedModel ?? '');
     itinerary.setCustomCarAvailable(has);
-    setText(modelButtonLabel, modelBusy ? 'Loading model…' : has ? 'Replace 3D model' : 'Use my own 3D model');
+    setText(modelButtonLabel, modelBusy ? t.vehicle.loadingModel : has ? t.vehicle.replaceModel : t.vehicle.useModel);
     modelButton.disabled = modelBusy;
     rotateButton.disabled = !has || modelBusy;
     removeButton.disabled = !has || modelBusy;
@@ -366,7 +360,7 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
       .setCustomCarModel(file)
       .catch((error: unknown) => {
         const reason = error instanceof Error && error.message ? ` ${error.message}` : '';
-        modelError.textContent = file ? `Could not load ${file.name}.${reason}` : `Could not remove the model.${reason}`;
+        modelError.textContent = file ? t.vehicle.loadFailed(file.name, reason) : t.vehicle.removeFailed(reason);
         setHidden(modelError, false);
       })
       .finally(() => {
@@ -389,14 +383,14 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
   removeButton.addEventListener('click', () => applyModel(null));
 
   syncers.push((trip) => {
-    setText(modelYaw, `Turned ${Math.round(trip.settings.customCarYaw)}°`);
+    setText(modelYaw, t.vehicle.turned(Math.round(trip.settings.customCarYaw)));
     modelYaw.dataset.yaw = String(trip.settings.customCarYaw);
     const carLegs = trip.legs.filter((leg) => leg.mode === 'car');
     const mine = carLegs.filter((leg) => leg.customVehicle === true).length;
     if (carLegs.length === 0) {
-      setText(modelUsage, 'This trip has no car legs yet. Pick the car icon between two stops in the Route tab.');
+      setText(modelUsage, t.vehicle.noCarLegs);
     } else {
-      setText(modelUsage, `${mine} of ${carLegs.length} car ${carLegs.length === 1 ? 'leg is' : 'legs are'} set to "My car". Choose per leg in the Route tab.`);
+      setText(modelUsage, t.vehicle.usage(mine, carLegs.length));
     }
   });
 
@@ -404,20 +398,20 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
     'div',
     { class: 'rr-panel', data: { panel: 'vehicle' } },
     group(
-      'All vehicles',
-      bind(slider({ name: 'vehicleScale', label: 'Vehicle size', min: 0.4, max: 3, step: 0.05, format: (v) => `${v.toFixed(2)}×`, onInput: (value) => patch((s) => { s.vehicleScale = value; }) }), (s) => s.vehicleScale),
+      t.vehicle.all,
+      bind(slider({ name: 'vehicleScale', label: t.vehicle.size, min: 0.4, max: 3, step: 0.05, format: (v) => `${formatNumber(v, 2)}×`, onInput: (value) => patch((s) => { s.vehicleScale = value; }) }), (s) => s.vehicleScale),
     ),
     h(
       'section',
       { class: 'rr-group rr-carcard', data: { car: 'default' } },
-      h('div', { class: 'rr-carcard__head' }, h('span', { class: 'rr-carcard__badge' }, icon('car', 18)), h('div', {}, h('h3', { class: 'rr-carcard__title', text: 'Default car' }), h('p', { class: 'rr-carcard__sub', text: 'Built-in boxy car for any car leg' }))),
-      h('span', { class: 'rr-field__label', text: 'Body color' }),
-      bind(swatches({ name: 'carColor', label: 'Car body color', colors: CAR_COLORS, onPick: (value) => patch((s) => { s.carColor = value; }) }), (s) => s.carColor),
+      h('div', { class: 'rr-carcard__head' }, h('span', { class: 'rr-carcard__badge' }, icon('car', 18)), h('div', {}, h('h3', { class: 'rr-carcard__title', text: t.vehicle.defaultCar }), h('p', { class: 'rr-carcard__sub', text: t.vehicle.defaultCarHint }))),
+      h('span', { class: 'rr-field__label', text: t.vehicle.bodyColor }),
+      bind(swatches({ name: 'carColor', label: t.vehicle.carBodyColor, colors: CAR_COLORS, onPick: (value) => patch((s) => { s.carColor = value; }) }), (s) => s.carColor),
     ),
     h(
       'section',
       { class: 'rr-group rr-carcard', data: { car: 'custom' } },
-      h('div', { class: 'rr-carcard__head' }, h('span', { class: 'rr-carcard__badge rr-carcard__badge--mine' }, icon('cube', 18)), h('div', {}, h('h3', { class: 'rr-carcard__title', text: 'My car' }), h('p', { class: 'rr-carcard__sub', text: 'Your own GLB or glTF model, kept on this device' }))),
+      h('div', { class: 'rr-carcard__head' }, h('span', { class: 'rr-carcard__badge rr-carcard__badge--mine' }, icon('cube', 18)), h('div', {}, h('h3', { class: 'rr-carcard__title', text: t.vehicle.myCar }), h('p', { class: 'rr-carcard__sub', text: t.vehicle.myCarHint }))),
       modelFile,
       modelEmpty,
       modelError,
@@ -429,7 +423,7 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
   const panelEls: Record<TabId, HTMLElement> = { route: routePanel, look: lookPanel, camera: cameraPanel, vehicle: vehiclePanel };
   const panels = h('div', { class: 'rr-panels' }, routePanel, lookPanel, cameraPanel, vehiclePanel);
   const tabButtons = new Map<TabId, HTMLButtonElement>();
-  const tabs = h('nav', { class: 'rr-tabs', attrs: { role: 'tablist', 'aria-label': 'Editor sections' } });
+  const tabs = h('nav', { class: 'rr-tabs', attrs: { role: 'tablist', 'aria-label': t.tabs.label } });
   const selectTab = (id: TabId): void => {
     for (const tab of TABS) {
       const active = tab.id === id;
@@ -457,11 +451,12 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
       }
       itinerary.sync(trip);
       const count = trip.stops.length;
-      setText(summary, count === 0 ? 'No stops' : `${count} ${count === 1 ? 'stop' : 'stops'}`);
+      setText(summary, t.brand.stops(count));
       demoButton.setNeedsConfirm(count > 0);
       clearButton.el.disabled = count === 0 && trip.settings.title.length === 0 && trip.settings.subtitle.length === 0;
     },
     syncPlayback(snapshot) {
+      languageSelect.syncPlayback(snapshot);
       if (snapshot.customCarName !== loadedModel) {
         loadedModel = snapshot.customCarName;
         paintModel();

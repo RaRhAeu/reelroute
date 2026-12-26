@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { t } from '../i18n';
 import { normalizeModel } from './normalize';
 
 function describe(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof error === 'string') return error;
   if (typeof error === 'object' && error !== null && 'message' in error) return String(error.message);
-  return 'unknown error';
+  return t.errors.unknown;
 }
 
 function parse(buffer: ArrayBuffer): Promise<THREE.Object3D> {
@@ -15,7 +16,7 @@ function parse(buffer: ArrayBuffer): Promise<THREE.Object3D> {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
     const fail = (error: unknown): void => {
-      reject(new Error(`Could not read the 3D model. Use a single-file GLB or glTF. (${describe(error)})`));
+      reject(new Error(t.errors.modelParse(describe(error))));
     };
     try {
       loader.parse(
@@ -24,7 +25,7 @@ function parse(buffer: ArrayBuffer): Promise<THREE.Object3D> {
         (gltf) => {
           const scene = gltf.scene ?? gltf.scenes[0];
           if (scene) resolve(scene);
-          else fail('the file has no scene');
+          else fail(t.errors.noScene);
         },
         fail,
       );
@@ -47,10 +48,10 @@ export async function loadCustomModel(file: Blob, yawDegrees = 0): Promise<THREE
   try {
     buffer = await file.arrayBuffer();
   } catch (error) {
-    throw new Error(`Could not read the model file. (${describe(error)})`);
+    throw new Error(t.errors.modelRead(describe(error)));
   }
-  if (buffer.byteLength === 0) throw new Error('The model file is empty.');
+  if (buffer.byteLength === 0) throw new Error(t.errors.modelEmpty);
   const scene = await parse(buffer);
-  if (!hasGeometry(scene)) throw new Error('The 3D model contains no visible geometry.');
+  if (!hasGeometry(scene)) throw new Error(t.errors.modelGeometry);
   return normalizeModel(scene, yawDegrees);
 }

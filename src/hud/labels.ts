@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { StopFrame } from '../types';
 import { type Rect, clampInto, inflate, overlapArea } from './geometry';
 import { fitText, flagEmoji, font } from './text';
@@ -118,7 +119,7 @@ export function placeChips(
     ctx.font = font(metrics.weight, metrics.fontSize * FLAG_SCALE);
     const flagWidth = flag ? ctx.measureText(flag).width : 0;
     ctx.font = font(metrics.weight, metrics.fontSize);
-    const name = fitText(ctx, stop.stop.name || 'Stop', metrics.maxText);
+    const name = fitText(ctx, stop.stop.name || t.hud.stop, metrics.maxText);
     const textWidth = ctx.measureText(name).width;
     const w = Math.ceil(metrics.padX * 2 + textWidth + (flag ? flagWidth + metrics.gap : 0));
     const h = metrics.height;

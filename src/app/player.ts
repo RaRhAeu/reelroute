@@ -5,6 +5,7 @@ import { INTRO_SECONDS, OUTRO_HOLD_SECONDS, OUTRO_MOVE_SECONDS } from '../engine
 import { exportVideo } from '../export';
 import { Object3D } from 'three';
 import { drawHud, parseSpritePack, prepareHud, setCarSprites } from '../hud';
+import { formatNumber, t } from '../i18n';
 import { loadCustomModel } from '../models';
 import { clearCustomCar, loadCustomCar, saveCustomCar } from './modelStore';
 import type { StoredModel } from './modelStore';
@@ -191,7 +192,7 @@ export class Player implements PlaybackApi {
   }
 
   private async preloadThenPlay(time: number): Promise<void> {
-    const loaded = await this.preload('Loading sharp map tiles', ' · press play to skip');
+    const loaded = await this.preload(t.player.loadingTiles, t.player.skipHint);
     if (!loaded) return;
     this.render();
     this.startPlaying(time);
@@ -246,12 +247,12 @@ export class Player implements PlaybackApi {
       this.preloading = false;
     }
     if (this.state.duration <= 0) {
-      this.patch({ message: 'Add at least two stops before exporting.' });
+      this.patch({ message: t.player.needStops });
       return;
     }
     if (this.saveRoute === 'browser') {
       openInBrowser(this.trip);
-      this.patch({ message: 'Opened in your browser. Export the video there.' });
+      this.patch({ message: t.player.openedInBrowser });
       return;
     }
     const size = this.stageSize();
@@ -266,7 +267,7 @@ export class Player implements PlaybackApi {
     const trip = this.trip;
     const layout = this.timeLayout();
     const outputDuration = layout.total;
-    this.patch({ playing: false, exporting: true, exportProgress: 0, message: 'Rendering video…' });
+    this.patch({ playing: false, exporting: true, exportProgress: 0, message: t.player.rendering });
     try {
       await prepareHud(trip);
       const result = await exportVideo({
@@ -290,17 +291,17 @@ export class Player implements PlaybackApi {
         },
       });
       const file = new File([result.blob], `reelroute-${fileSlug(trip)}.${result.extension}`, { type: result.mimeType });
-      const megabytes = (file.size / 1048576).toFixed(1);
+      const megabytes = formatNumber(file.size / 1048576, 1);
       if (this.saveRoute === 'share') {
         this.exportFile = file;
-        this.patch({ exportAction: 'save', message: `Video ready (${megabytes} MB). Tap Save video.` });
+        this.patch({ exportAction: 'save', message: t.player.ready(megabytes) });
       } else {
         downloadFile(file);
-        this.patch({ message: `Saved ${file.name} (${megabytes} MB)` });
+        this.patch({ message: t.player.saved(file.name, megabytes) });
       }
     } catch (error) {
       const aborted = error instanceof DOMException && error.name === 'AbortError';
-      this.patch({ message: aborted ? 'Export cancelled.' : `Export failed: ${error instanceof Error ? error.message : String(error)}` });
+      this.patch({ message: aborted ? t.player.cancelled : t.player.exportFailed(error instanceof Error ? error.message : String(error)) });
     } finally {
       this.exportAbort = null;
       this.patch({ exporting: false, exportProgress: 0, time: Math.min(resumeTime, this.state.duration) });
@@ -318,12 +319,12 @@ export class Player implements PlaybackApi {
     try {
       await navigator.share({ files: [file] });
       this.exportFile = null;
-      this.patch({ exportAction: 'render', message: `Shared ${file.name}` });
+      this.patch({ exportAction: 'render', message: t.player.shared(file.name) });
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       this.exportFile = null;
       this.saveRoute = 'browser';
-      this.patch({ exportAction: 'browser', message: 'Sharing is not available here. Export in your browser instead.' });
+      this.patch({ exportAction: 'browser', message: t.player.sharingUnavailable });
     } finally {
       this.sharing = false;
     }
@@ -360,14 +361,14 @@ export class Player implements PlaybackApi {
       this.customCar = null;
       this.engine.setCustomModel('car', null);
       setCarSprites(null);
-      this.patch({ customCarName: null, message: 'Custom car removed. Legs set to “My car” use the default car in white.' });
+      this.patch({ customCarName: null, message: t.player.carRemoved });
       this.render();
       await clearCustomCar().catch(() => undefined);
       return;
     }
     const applied = await this.applyCustomCar({ name: file.name, blob: file });
     if (!applied) return;
-    if (!SPRITE_FILE.test(file.name)) this.patch({ message: `Loaded ${file.name}. Use “rotate” if it faces the wrong way.` });
+    if (!SPRITE_FILE.test(file.name)) this.patch({ message: t.player.carLoadedRotate(file.name) });
     await saveCustomCar({ name: file.name, blob: file }).catch(() => undefined);
   }
 
@@ -385,7 +386,7 @@ export class Player implements PlaybackApi {
         this.customCarYaw = yaw;
         setCarSprites(pack);
         engine.setCustomModel('car', stand);
-        this.patch({ customCarName: stored.name, message: pack.credit ? `Loaded ${stored.name}. Credit when sharing: ${pack.credit}` : `Loaded ${stored.name}.` });
+        this.patch({ customCarName: stored.name, message: pack.credit ? t.player.carLoadedCredit(stored.name, pack.credit) : t.player.carLoaded(stored.name) });
         this.render();
         return true;
       }
@@ -399,7 +400,7 @@ export class Player implements PlaybackApi {
       return true;
     } catch (error) {
       if (this.customCar === stored) this.customCar = null;
-      this.patch({ message: `Could not load model: ${error instanceof Error ? error.message : String(error)}` });
+      this.patch({ message: t.player.carFailed(error instanceof Error ? error.message : String(error)) });
       return false;
     }
   }
@@ -411,7 +412,7 @@ export class Player implements PlaybackApi {
 
   private async runRecordMode(engine: Engine, token: number): Promise<void> {
     this.patch({ playing: false });
-    const loaded = await this.preload('Preloading map for a smooth take', '');
+    const loaded = await this.preload(t.player.preloading, '');
     if (!loaded || token !== this.recordToken) return;
     this.patch({ time: 0, recordMode: true, message: null });
     this.render();
@@ -482,12 +483,12 @@ export class Player implements PlaybackApi {
       this.patch({
         routing: false,
         totalKm: route.reduce((sum, leg) => sum + leg.distanceKm, 0),
-        message: unrouted > 0 ? `No road route found for ${unrouted} leg${unrouted > 1 ? 's' : ''}; drawn as a straight path.` : null,
+        message: unrouted > 0 ? t.player.unrouted(unrouted) : null,
       });
       await this.queueApply(this.trip, route);
     } catch (error) {
       if (abort.signal.aborted) return;
-      this.patch({ routing: false, message: `Routing failed: ${error instanceof Error ? error.message : String(error)}` });
+      this.patch({ routing: false, message: t.player.routingFailed(error instanceof Error ? error.message : String(error)) });
     }
   }
 
@@ -508,7 +509,7 @@ export class Player implements PlaybackApi {
       try {
         await this.apply(trip, route);
       } catch (error) {
-        this.patch({ message: `Could not update the map: ${error instanceof Error ? error.message : String(error)}` });
+        this.patch({ message: t.player.mapFailed(error instanceof Error ? error.message : String(error)) });
       }
     }
   }

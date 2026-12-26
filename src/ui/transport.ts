@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { ExportAction, PlaybackApi, PlaybackSnapshot, Trip } from '../types';
 import { h, setHidden, setText } from './dom';
 import { formatDistance, formatTime } from './format';
@@ -9,11 +10,7 @@ export interface Transport {
   syncPlayback(snapshot: PlaybackSnapshot): void;
 }
 
-const EXPORT_LABELS: Record<ExportAction, string> = {
-  render: 'Export video',
-  save: 'Save video',
-  browser: 'Export in browser',
-};
+const EXPORT_LABELS: Record<ExportAction, string> = t.transport.actions;
 
 function clampProgress(value: number): number {
   if (!Number.isFinite(value)) {
@@ -25,26 +22,26 @@ function clampProgress(value: number): number {
 export function createTransport(playback: PlaybackApi, onExportStart: () => void): Transport {
   const scrubber = h('input', {
     class: 'rr-range rr-scrubber',
-    attrs: { type: 'range', min: '0', max: '1', step: '0.001', value: '0', 'aria-label': 'Timeline position' },
+    attrs: { type: 'range', min: '0', max: '1', step: '0.001', value: '0', 'aria-label': t.transport.timeline },
   });
   const playIcon = icon('play', 20);
   const pauseIcon = icon('pause', 20);
-  const playButton = h('button', { class: 'rr-play', title: 'Play (Space)', attrs: { type: 'button', 'aria-label': 'Play' } }, playIcon, pauseIcon);
-  const restartButton = h('button', { class: 'rr-iconbtn rr-iconbtn--lg rr-restart', title: 'Restart', attrs: { type: 'button', 'aria-label': 'Restart' } }, icon('restart', 18));
+  const playButton = h('button', { class: 'rr-play', title: t.transport.playHint, attrs: { type: 'button', 'aria-label': t.transport.play } }, playIcon, pauseIcon);
+  const restartButton = h('button', { class: 'rr-iconbtn rr-iconbtn--lg rr-restart', title: t.transport.restart, attrs: { type: 'button', 'aria-label': t.transport.restart } }, icon('restart', 18));
   const current = h('span', { class: 'rr-time__current', text: '0:00.0' });
   const total = h('span', { class: 'rr-time__duration', text: '0:00.0' });
   const time = h('div', { class: 'rr-time' }, current, h('span', { class: 'rr-time__sep', text: '/' }), total);
-  const distanceValue = h('span', { class: 'rr-distance__value', text: '0 km' });
-  const distance = h('div', { class: 'rr-distance', title: 'Total route distance' }, h('span', { class: 'rr-distance__label', text: 'Distance' }), distanceValue);
+  const distanceValue = h('span', { class: 'rr-distance__value', text: formatDistance(0, 'km') });
+  const distance = h('div', { class: 'rr-distance', title: t.transport.distanceHint }, h('span', { class: 'rr-distance__label', text: t.transport.distance }), distanceValue);
   const spinner = h('span', { class: 'rr-spinner rr-status__spinner', attrs: { 'aria-hidden': 'true' } });
   const statusText = h('span', { class: 'rr-status__text' });
   const status = h('div', { class: 'rr-status', attrs: { role: 'status', 'aria-live': 'polite' } }, spinner, statusText);
 
-  const recordButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn-record', title: 'Hide the editor and fill the window with the video, ready for screen recording', attrs: { type: 'button' } }, icon('record', 17), h('span', { class: 'rr-btn__label', text: 'Record mode' }));
-  const exportLabel = h('span', { class: 'rr-btn__label', text: 'Export video' });
+  const recordButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn-record', title: t.transport.recordHint, attrs: { type: 'button' } }, icon('record', 17), h('span', { class: 'rr-btn__label', text: t.transport.record }));
+  const exportLabel = h('span', { class: 'rr-btn__label', text: EXPORT_LABELS.render });
   const exportFill = h('span', { class: 'rr-btn-export__fill', attrs: { 'aria-hidden': 'true' } });
   const exportButton = h('button', { class: 'rr-btn rr-btn--accent rr-btn-export', attrs: { type: 'button' } }, exportFill, icon('film', 17), exportLabel);
-  const cancelButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn--danger rr-btn-cancel', attrs: { type: 'button' } }, icon('close', 16), h('span', { class: 'rr-btn__label', text: 'Cancel' }));
+  const cancelButton = h('button', { class: 'rr-btn rr-btn--ghost rr-btn--danger rr-btn-cancel', attrs: { type: 'button' } }, icon('close', 16), h('span', { class: 'rr-btn__label', text: t.transport.cancel }));
 
   const el = h(
     'footer',
@@ -91,8 +88,8 @@ export function createTransport(playback: PlaybackApi, onExportStart: () => void
     setText(distanceValue, formatDistance(snapshot.totalKm, units));
     if (el.classList.contains('is-playing') !== snapshot.playing) {
       el.classList.toggle('is-playing', snapshot.playing);
-      playButton.setAttribute('aria-label', snapshot.playing ? 'Pause' : 'Play');
-      playButton.title = snapshot.playing ? 'Pause (Space)' : 'Play (Space)';
+      playButton.setAttribute('aria-label', snapshot.playing ? t.transport.pause : t.transport.play);
+      playButton.title = snapshot.playing ? t.transport.pauseHint : t.transport.playHint;
     }
     playButton.disabled = busy;
     restartButton.disabled = busy;
@@ -105,7 +102,7 @@ export function createTransport(playback: PlaybackApi, onExportStart: () => void
     if (snapshot.exporting) {
       const progress = clampProgress(snapshot.exportProgress);
       exportFill.style.transform = `scaleX(${progress.toFixed(4)})`;
-      setText(exportLabel, `Rendering ${Math.round(progress * 100)}%`);
+      setText(exportLabel, t.transport.rendering(Math.round(progress * 100)));
       exportButton.dataset.progress = String(Math.round(progress * 100));
     } else {
       exportFill.style.transform = 'scaleX(0)';
@@ -116,11 +113,11 @@ export function createTransport(playback: PlaybackApi, onExportStart: () => void
     let message = snapshot.message ?? localMessage;
     if (!message) {
       if (snapshot.routing) {
-        message = 'Finding the route…';
+        message = t.transport.routing;
       } else if (stopCount < 2) {
-        message = stopCount === 0 ? 'Add two stops to start.' : 'Add one more stop to start.';
+        message = stopCount === 0 ? t.transport.addTwo : t.transport.addOne;
       } else if (!snapshot.ready) {
-        message = 'Preparing the map…';
+        message = t.transport.preparing;
       } else {
         message = '';
       }
@@ -155,8 +152,8 @@ export function createTransport(playback: PlaybackApi, onExportStart: () => void
       if (error instanceof DOMException && error.name === 'AbortError') {
         return;
       }
-      const reason = error instanceof Error && error.message ? error.message : 'Unknown error';
-      showLocalMessage(`Export failed: ${reason}`);
+      const reason = error instanceof Error && error.message ? error.message : t.transport.unknownError;
+      showLocalMessage(t.player.exportFailed(reason));
     });
   });
 

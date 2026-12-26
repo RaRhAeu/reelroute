@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import {
   DETAIL_CREDIT,
   MOSAIC_CREDIT,
@@ -19,20 +20,20 @@ export function createAttribution(): HTMLElement {
   return h(
     'footer',
     { class: 'rr-attribution' },
-    'Map data ',
-    link('\u00a9 OpenStreetMap contributors', OSM_URL),
+    `${t.attribution.mapData} `,
+    link(t.attribution.osm, OSM_URL),
     ' \u00b7 ',
     link('OpenMapTiles', OPENMAPTILES_URL),
     ' \u00b7 ',
     link('OpenFreeMap', OPENFREEMAP_URL),
-    ' \u00b7 Imagery: ',
+    ` \u00b7 ${t.attribution.imagery} `,
     link(MOSAIC_CREDIT, MOSAIC_URL),
     DETAIL_CREDIT ? ` \u00b7 ${DETAIL_CREDIT}` : null,
-    ' \u00b7 Search by ',
+    ` \u00b7 ${t.attribution.searchBy} `,
     link('Photon', PHOTON_URL),
-    ' \u00b7 Powered by ',
+    ` \u00b7 ${t.attribution.poweredBy} `,
     link('Geoapify', ROUTING_URL, 'noopener'),
     ' \u00b7 ',
-    link('Licences', `${import.meta.env.BASE_URL}${NOTICES_PATH}`),
+    link(t.attribution.licences, `${import.meta.env.BASE_URL}${NOTICES_PATH}`),
   );
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { h, setText } from './dom';
 
 export interface Control<T> {
@@ -173,11 +174,11 @@ export function swatches(config: SwatchConfig): Control<string> {
   }
   const picker = h('input', {
     class: 'rr-swatch-custom__input',
-    attrs: { type: 'color', 'aria-label': `${config.label}: custom color` },
+    attrs: { type: 'color', 'aria-label': t.colors.customFor(config.label) },
     data: { setting: `${config.name}Custom` },
   });
   const hex = h('span', { class: 'rr-swatch-custom__hex' });
-  const custom = h('label', { class: 'rr-swatch-custom', title: 'Custom color' }, picker, hex);
+  const custom = h('label', { class: 'rr-swatch-custom', title: t.colors.custom }, picker, hex);
   picker.addEventListener('input', () => config.onPick(picker.value.toLowerCase()));
   el.append(custom);
   return {

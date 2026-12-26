@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { ASPECTS, MAP_CITIES, MAP_STYLES, TRANSPORT_MODES } from '../types';
 import type { AspectId, Leg, MapCitiesId, MapStyleId, Stop, TransportMode, Trip, TripSettings, TripStore } from '../types';
 import { wrapLongitude } from './geo';
@@ -49,11 +50,11 @@ export function createDefaultTrip(): Trip {
 
 export function createDemoTrip(): Trip {
   const places: Array<[string, string, string, number, number]> = [
-    ['Lisbon', 'Portugal', 'PT', -9.1393, 38.7223],
-    ['Madrid', 'Spain', 'ES', -3.7038, 40.4168],
-    ['Barcelona', 'Spain', 'ES', 2.1686, 41.3874],
-    ['Valencia', 'Spain', 'ES', -0.3763, 39.4699],
-    ['Palma', 'Spain', 'ES', 2.6502, 39.5696],
+    [t.demo.places.lisbon, 'Portugal', 'PT', -9.1393, 38.7223],
+    [t.demo.places.madrid, 'Spain', 'ES', -3.7038, 40.4168],
+    [t.demo.places.barcelona, 'Spain', 'ES', 2.1686, 41.3874],
+    [t.demo.places.valencia, 'Spain', 'ES', -0.3763, 39.4699],
+    [t.demo.places.palma, 'Spain', 'ES', 2.6502, 39.5696],
   ];
   const modes: TransportMode[] = ['plane', 'train', 'car', 'boat'];
   return {
@@ -66,7 +67,7 @@ export function createDemoTrip(): Trip {
       lat,
     })),
     legs: modes.map((mode, index) => ({ id: `demo-leg-${index + 1}`, mode })),
-    settings: { ...defaultSettings(), title: 'Iberian hop', subtitle: 'Lisbon to Mallorca by air, rail, road and sea' },
+    settings: { ...defaultSettings(), title: t.demo.title, subtitle: t.demo.subtitle },
   };
 }
 

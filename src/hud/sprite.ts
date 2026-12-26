@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { VehicleSprite } from '../types';
 
 const DEG = Math.PI / 180;
@@ -21,19 +22,19 @@ export interface SpritePack {
 let active: SpritePack | null = null;
 
 function positive(value: unknown, label: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) throw new Error(`The car file has no valid ${label}.`);
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) throw new Error(t.errors.carInvalid(label));
   return value;
 }
 
 async function readRow(raw: unknown): Promise<SpriteRow> {
   const entry = (raw ?? {}) as Record<string, unknown>;
   const source = entry.image;
-  if (typeof source !== 'string' || !source.startsWith('data:image/')) throw new Error('The car file has a picture set without embedded images.');
-  if (typeof entry.elevation !== 'number' || !Number.isFinite(entry.elevation)) throw new Error('The car file has a picture set without a camera angle.');
+  if (typeof source !== 'string' || !source.startsWith('data:image/')) throw new Error(t.errors.carImages);
+  if (typeof entry.elevation !== 'number' || !Number.isFinite(entry.elevation)) throw new Error(t.errors.carElevation);
   const image = new Image();
   image.src = source;
   await image.decode();
-  return { elevation: entry.elevation, count: Math.round(positive(entry.count, 'picture count')), image };
+  return { elevation: entry.elevation, count: Math.round(positive(entry.count, t.errors.carFields.count)), image };
 }
 
 export async function parseSpritePack(file: Blob): Promise<SpritePack> {
@@ -41,17 +42,17 @@ export async function parseSpritePack(file: Blob): Promise<SpritePack> {
   try {
     raw = JSON.parse(await file.text()) as Record<string, unknown>;
   } catch {
-    throw new Error('The car file is not valid JSON.');
+    throw new Error(t.errors.carJson);
   }
-  if (raw === null || typeof raw !== 'object' || raw.format !== FORMAT) throw new Error('This JSON file is not a Reelroute car picture set.');
-  if (!Array.isArray(raw.rows) || raw.rows.length === 0) throw new Error('The car file contains no pictures.');
+  if (raw === null || typeof raw !== 'object' || raw.format !== FORMAT) throw new Error(t.errors.carFormat);
+  if (!Array.isArray(raw.rows) || raw.rows.length === 0) throw new Error(t.errors.carNoPictures);
   const rows = await Promise.all(raw.rows.map(readRow));
   return {
     name: typeof raw.name === 'string' ? raw.name : '',
     credit: typeof raw.credit === 'string' ? raw.credit : '',
-    frame: positive(raw.frame, 'frame size'),
-    body: positive(raw.body, 'body size'),
-    columns: Math.round(positive(raw.columns, 'column count')),
+    frame: positive(raw.frame, t.errors.carFields.frame),
+    body: positive(raw.body, t.errors.carFields.body),
+    columns: Math.round(positive(raw.columns, t.errors.carFields.columns)),
     rows,
   };
 }

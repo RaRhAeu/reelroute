@@ -1,4 +1,5 @@
 import { createId } from '../data';
+import { countryName, t } from '../i18n';
 import { TRANSPORT_MODES } from '../types';
 import type { Leg, Stop, TransportMode, Trip, TripStore } from '../types';
 import { segmented } from './controls';
@@ -8,13 +9,7 @@ import { flagEmoji, formatCoordinates } from './format';
 import { icon } from './icons';
 import { createPlaceSearch, createPlaceSuggestions } from './search';
 
-const MODE_LABELS: Record<TransportMode, string> = {
-  plane: 'Plane',
-  car: 'Car',
-  train: 'Train',
-  boat: 'Boat',
-  walk: 'On foot',
-};
+const MODE_LABELS: Record<TransportMode, string> = t.itinerary.modes;
 
 type CarChoice = 'default' | 'custom';
 
@@ -70,7 +65,7 @@ export function createItinerary(store: TripStore): Itinerary {
     'div',
     { class: 'rr-stops-empty' },
     icon('pin', 20),
-    h('p', { text: 'No stops yet. Search for your starting point below, then keep adding places in the order you travelled.' }),
+    h('p', { text: t.itinerary.empty }),
   );
   const el = h('div', { class: 'rr-itinerary' }, list, empty);
   const stopRows = new Map<string, StopRow>();
@@ -105,8 +100,8 @@ export function createItinerary(store: TripStore): Itinerary {
 
   const insert = createPlaceSearch({
     id: 'rr-insert-search',
-    placeholder: 'Add a stop here: city, airport, address',
-    label: 'Add a stop between these two',
+    placeholder: t.itinerary.insertPlaceholder,
+    label: t.itinerary.insertLabel,
     onPick: (place) => {
       const index = store.get().legs.findIndex((leg) => leg.id === insertLegId);
       closeInsert();
@@ -174,20 +169,20 @@ export function createItinerary(store: TripStore): Itinerary {
   const createStopRow = (id: string): StopRow => {
     const grip = h(
       'span',
-      { class: 'rr-stop__grip', title: 'Drag to reorder', attrs: { draggable: 'true', 'aria-hidden': 'true' } },
+      { class: 'rr-stop__grip', title: t.itinerary.drag, attrs: { draggable: 'true', 'aria-hidden': 'true' } },
       icon('grip', 14),
     );
     const node = h('span', { class: 'rr-stop__node' });
     const name = h('input', {
       class: 'rr-stop__name',
-      title: 'Rename this stop, or type a place and pick a result to move it there',
-      attrs: { type: 'text', placeholder: 'Name this stop', autocomplete: 'off', spellcheck: 'false', maxlength: '80', 'aria-label': 'Stop name' },
+      title: t.itinerary.renameHint,
+      attrs: { type: 'text', placeholder: t.itinerary.namePlaceholder, autocomplete: 'off', spellcheck: 'false', maxlength: '80', 'aria-label': t.itinerary.nameLabel },
     });
     const flag = h('span', { class: 'rr-stop__flag' });
     const meta = h('span', { class: 'rr-stop__country' });
-    const up = h('button', { class: 'rr-iconbtn rr-stop__up', title: 'Move up', attrs: { type: 'button', 'aria-label': 'Move stop up' } }, icon('up', 15));
-    const down = h('button', { class: 'rr-iconbtn rr-stop__down', title: 'Move down', attrs: { type: 'button', 'aria-label': 'Move stop down' } }, icon('down', 15));
-    const remove = h('button', { class: 'rr-iconbtn rr-iconbtn--danger rr-stop__remove', title: 'Remove stop', attrs: { type: 'button', 'aria-label': 'Remove stop' } }, icon('close', 15));
+    const up = h('button', { class: 'rr-iconbtn rr-stop__up', title: t.itinerary.up, attrs: { type: 'button', 'aria-label': t.itinerary.upLabel } }, icon('up', 15));
+    const down = h('button', { class: 'rr-iconbtn rr-stop__down', title: t.itinerary.down, attrs: { type: 'button', 'aria-label': t.itinerary.downLabel } }, icon('down', 15));
+    const remove = h('button', { class: 'rr-iconbtn rr-iconbtn--danger rr-stop__remove', title: t.itinerary.remove, attrs: { type: 'button', 'aria-label': t.itinerary.remove } }, icon('close', 15));
     const el = h(
       'div',
       { class: 'rr-stop', attrs: { role: 'listitem' }, data: { stopId: id } },
@@ -208,8 +203,8 @@ export function createItinerary(store: TripStore): Itinerary {
       input: name,
       id: `rr-stop-search-${id}`,
       freeText: true,
-      emptyNote: (query) => `No places match "${query}". The stop keeps its location under this name.`,
-      errorNote: 'Place search is unreachable right now. The stop keeps its location under this name.',
+      emptyNote: t.itinerary.noMatch,
+      errorNote: t.itinerary.searchError,
       onPick: (place) => {
         name.value = place.name;
         replaceStop(store, id, place);
@@ -285,7 +280,7 @@ export function createItinerary(store: TripStore): Itinerary {
     };
     const modes = segmented<TransportMode>({
       name: 'legMode',
-      label: 'Transport for this leg',
+      label: t.itinerary.transport,
       variant: 'icon',
       options: TRANSPORT_MODES.map((mode) => ({ value: mode, label: MODE_LABELS[mode], content: icon(mode, 17) })),
       onSelect: (mode) =>
@@ -298,11 +293,11 @@ export function createItinerary(store: TripStore): Itinerary {
     });
     const car = segmented<CarChoice>({
       name: 'legCar',
-      label: 'Which car drives this leg',
+      label: t.itinerary.whichCar,
       variant: 'text',
       options: [
-        { value: 'default', label: 'Default car', title: 'Use the built-in car with the default body color' },
-        { value: 'custom', label: 'My car', title: 'Use your own 3D model from the Vehicle tab' },
+        { value: 'default', label: t.vehicle.defaultCar, title: t.itinerary.defaultCarHint },
+        { value: 'custom', label: t.vehicle.myCar, title: t.itinerary.myCarHint },
       ],
       onSelect: (choice) =>
         patchLeg((leg) => {
@@ -316,7 +311,7 @@ export function createItinerary(store: TripStore): Itinerary {
     car.el.classList.add('rr-leg__car');
     const add = h(
       'button',
-      { class: 'rr-iconbtn rr-leg__add', title: 'Add a stop here', attrs: { type: 'button', 'aria-label': 'Add a stop here', 'aria-expanded': 'false' } },
+      { class: 'rr-iconbtn rr-leg__add', title: t.itinerary.addHere, attrs: { type: 'button', 'aria-label': t.itinerary.addHere, 'aria-expanded': 'false' } },
       icon('plus', 15),
     );
     add.addEventListener('mousedown', (event) => event.preventDefault());
@@ -343,7 +338,7 @@ export function createItinerary(store: TripStore): Itinerary {
       row.name.value = stop.name;
     }
     setText(row.flag, flagEmoji(stop.countryCode));
-    setText(row.meta, stop.country ?? formatCoordinates(stop.lat, stop.lng));
+    setText(row.meta, countryName(stop.countryCode, stop.country) ?? formatCoordinates(stop.lat, stop.lng));
     row.meta.title = formatCoordinates(stop.lat, stop.lng);
     row.up.disabled = index === 0;
     row.down.disabled = index === count - 1;

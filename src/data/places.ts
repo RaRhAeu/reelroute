@@ -1,9 +1,11 @@
+import { language, t } from '../i18n';
 import type { PlaceResult } from '../types';
 import { wrapLongitude } from './geo';
 
 const PHOTON_URL = 'https://photon.komoot.io/api/';
 const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
 const GEOAPIFY_URL = 'https://api.geoapify.com/v1/geocode/autocomplete';
+const GEOAPIFY_REVERSE_URL = 'https://api.geoapify.com/v1/geocode/reverse';
 const GEOAPIFY_KEY = (import.meta.env.VITE_GEOAPIFY_KEY ?? '').trim();
 const RESULT_LIMIT = 6;
 const REQUEST_TIMEOUT_MS = 9000;
@@ -80,6 +82,10 @@ function humanize(value: string | undefined): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
+function placeKind(value: string | undefined): string {
+  return language === 'en' ? humanize(value) : (t.search.kinds[value ?? ''] ?? '');
+}
+
 function describe(kind: string, name: string, parts: Array<string | undefined>): string {
   const seen = new Set<string>([name.toLowerCase()]);
   const region: string[] = [];
@@ -117,7 +123,7 @@ function fromPhoton(feature: PhotonFeature): PlaceResult | null {
   if (!name) {
     return null;
   }
-  const kind = humanize(props.type && props.type !== 'other' ? props.type : props.osm_value);
+  const kind = placeKind(props.type && props.type !== 'other' ? props.type : props.osm_value);
   const result: PlaceResult = {
     name,
     description: describe(kind, name, [props.city, props.state, props.country]),
@@ -144,7 +150,7 @@ function fromGeoapify(item: GeoapifyItem): PlaceResult | null {
   }
   const result: PlaceResult = {
     name,
-    description: describe(humanize(item.result_type), name, [item.city, item.state, item.country]),
+    description: describe(placeKind(item.result_type), name, [item.city, item.state, item.country]),
     lng,
     lat,
   };
@@ -184,7 +190,7 @@ async function searchGeoapify(query: string, signal?: AbortSignal): Promise<Plac
   if (!GEOAPIFY_KEY) {
     throw new Error('Geocoder is not configured');
   }
-  const url = `${GEOAPIFY_URL}?text=${encodeURIComponent(query)}&limit=${RESULT_LIMIT}&lang=en&format=json&apiKey=${encodeURIComponent(GEOAPIFY_KEY)}`;
+  const url = `${GEOAPIFY_URL}?text=${encodeURIComponent(query)}&limit=${RESULT_LIMIT}&lang=${language}&format=json&apiKey=${encodeURIComponent(GEOAPIFY_KEY)}`;
   const data = (await fetchJson(url, signal, REQUEST_TIMEOUT_MS)) as { results?: GeoapifyItem[] };
   if (!Array.isArray(data.results)) {
     throw new Error('Unexpected geocoder response');
@@ -209,20 +215,47 @@ function formatCoordinate(value: number): string {
   return String(Number(value.toFixed(5)));
 }
 
+async function reversePhoton(lat: number, lng: number, signal?: AbortSignal): Promise<PlaceResult | null> {
+  const url = `${PHOTON_REVERSE_URL}?lon=${lng}&lat=${lat}&lang=en`;
+  const data = (await fetchJson(url, signal, REVERSE_TIMEOUT_MS)) as { features?: PhotonFeature[] };
+  return Array.isArray(data.features) ? (data.features.map(fromPhoton).find((item) => item !== null) ?? null) : null;
+}
+
+async function reverseGeoapify(lat: number, lng: number, signal?: AbortSignal): Promise<PlaceResult | null> {
+  const url = `${GEOAPIFY_REVERSE_URL}?lat=${lat}&lon=${lng}&lang=${language}&format=json&apiKey=${encodeURIComponent(GEOAPIFY_KEY)}`;
+  const data = (await fetchJson(url, signal, REVERSE_TIMEOUT_MS)) as { results?: GeoapifyItem[] };
+  return Array.isArray(data.results) ? (data.results.map(fromGeoapify).find((item) => item !== null) ?? null) : null;
+}
+
+async function findNearby(lat: number, lng: number, signal?: AbortSignal): Promise<PlaceResult | null> {
+  if (language === 'en' || !GEOAPIFY_KEY) {
+    return reversePhoton(lat, lng, signal);
+  }
+  try {
+    const nearby = await reverseGeoapify(lat, lng, signal);
+    if (nearby) {
+      return nearby;
+    }
+  } catch (error) {
+    if (signal?.aborted) {
+      throw error;
+    }
+  }
+  return reversePhoton(lat, lng, signal);
+}
+
 async function searchCoordinates(lat: number, lng: number, signal?: AbortSignal): Promise<PlaceResult[]> {
   const label = `${formatCoordinate(lat)}, ${formatCoordinate(lng)}`;
-  const direct: PlaceResult = { name: label, description: 'Exact coordinates', lng, lat };
+  const direct: PlaceResult = { name: label, description: t.search.exactCoordinates, lng, lat };
   try {
-    const url = `${PHOTON_REVERSE_URL}?lon=${lng}&lat=${lat}&lang=en`;
-    const data = (await fetchJson(url, signal, REVERSE_TIMEOUT_MS)) as { features?: PhotonFeature[] };
-    const nearby = Array.isArray(data.features) ? data.features.map(fromPhoton).find((item) => item !== null) : null;
+    const nearby = await findNearby(lat, lng, signal);
     if (!nearby) {
       return [direct];
     }
     const locality = nearby.description.includes(' · ') ? nearby.description.split(' · ')[1] : nearby.description;
     const named: PlaceResult = {
       name: nearby.name,
-      description: `At ${label}${locality ? ` · ${locality}` : ''}`,
+      description: `${t.search.atCoordinates(label)}${locality ? ` · ${locality}` : ''}`,
       lng,
       lat,
     };
@@ -243,6 +276,20 @@ async function searchCoordinates(lat: number, lng: number, signal?: AbortSignal)
   }
 }
 
+async function searchLocalized(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {
+  try {
+    const localized = await searchGeoapify(query, signal);
+    if (localized.length > 0) {
+      return localized;
+    }
+  } catch (error) {
+    if (signal?.aborted) {
+      throw error;
+    }
+  }
+  return searchPhoton(query, signal);
+}
+
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {
   const trimmed = query.trim();
   if (trimmed.length === 0) {
@@ -251,6 +298,9 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
   const coordinates = parseCoordinates(trimmed);
   if (coordinates) {
     return searchCoordinates(coordinates.lat, coordinates.lng, signal);
+  }
+  if (language !== 'en') {
+    return searchLocalized(trimmed, signal);
   }
   let primary: PlaceResult[] = [];
   try {

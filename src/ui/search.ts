@@ -1,4 +1,5 @@
 import { searchPlaces } from '../data';
+import { t } from '../i18n';
 import type { PlaceResult } from '../types';
 import { h, setHidden } from './dom';
 import { flagEmoji } from './format';
@@ -193,7 +194,7 @@ export function createPlaceSuggestions(config: PlaceSuggestionsConfig): PlaceSug
       setState('idle');
       return;
     }
-    setState('loading', 'Searching places…');
+    setState('loading', t.search.loading);
     timer = window.setTimeout(() => {
       void run(query);
     }, DEBOUNCE_MS);
@@ -241,7 +242,7 @@ export function createPlaceSearch(config: PlaceSearchConfig): PlaceSearch {
     },
   });
   const spinner = h('span', { class: 'rr-spinner rr-search__spinner', attrs: { 'aria-hidden': 'true' } });
-  const clearButton = h('button', { class: 'rr-iconbtn rr-search__clear', title: 'Clear search', attrs: { type: 'button', 'aria-label': 'Clear search' } }, icon('close', 14));
+  const clearButton = h('button', { class: 'rr-iconbtn rr-search__clear', title: t.search.clear, attrs: { type: 'button', 'aria-label': t.search.clear } }, icon('close', 14));
   const el = h(
     'div',
     { class: 'rr-search', data: { state: 'idle' } },
@@ -263,8 +264,8 @@ export function createPlaceSearch(config: PlaceSearchConfig): PlaceSearch {
     input,
     id: config.id,
     freeText: false,
-    emptyNote: (query) => `No places match "${query}". Try a different spelling or paste coordinates.`,
-    errorNote: 'Place search is unreachable right now. Check your connection and type again.',
+    emptyNote: t.search.noMatch,
+    errorNote: t.search.error,
     onPick: (place) => {
       input.value = '';
       config.onPick(place);

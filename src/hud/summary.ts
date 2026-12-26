@@ -1,3 +1,4 @@
+import { formatNumber, t } from '../i18n';
 import type { Trip } from '../types';
 import { type Rgb, WHITE, css, luminance, mix } from './color';
 import { type Rect, clamp01, easeOutCubic } from './geometry';
@@ -45,10 +46,6 @@ export function summaryFade(seconds: number | null): number {
   return 1 - clamp01(seconds / 0.6);
 }
 
-function formatValue(value: number, decimals: number): string {
-  return value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-}
-
 export function drawSummary(
   ctx: CanvasRenderingContext2D,
   trip: Trip,
@@ -65,10 +62,10 @@ export function drawSummary(
   const miles = trip.settings.units === 'mi';
   const distance = miles ? totalKm / KM_PER_MILE : totalKm;
   const cells: SummaryCell[] = [
-    { value: stats.countries, decimals: 0, suffix: '', label: stats.countries === 1 ? 'country' : 'countries' },
-    { value: stats.worldPercent, decimals: stats.worldPercent < 10 ? 1 : 0, suffix: '%', label: 'of the world' },
-    { value: stats.cities, decimals: 0, suffix: '', label: stats.cities === 1 ? 'city' : 'cities' },
-    { value: distance, decimals: 0, suffix: '', label: miles ? 'miles travelled' : 'km travelled' },
+    { value: stats.countries, decimals: 0, suffix: '', label: t.hud.countries(stats.countries) },
+    { value: stats.worldPercent, decimals: stats.worldPercent < 10 ? 1 : 0, suffix: '%', label: t.hud.ofTheWorld },
+    { value: stats.cities, decimals: 0, suffix: '', label: t.hud.cities(stats.cities) },
+    { value: distance, decimals: 0, suffix: '', label: t.hud.travelled[trip.settings.units] },
   ];
   const heading = trip.settings.showTitle ? trip.settings.title.trim() : '';
   const pad = 20 * scale;
@@ -110,7 +107,7 @@ export function drawSummary(
     ctx.fill();
     ctx.font = font(700, numberSize);
     ctx.fillStyle = css(WHITE);
-    const digits = formatValue(progress >= 1 ? cell.value : shown, cell.decimals);
+    const digits = formatNumber(progress >= 1 ? cell.value : shown, cell.decimals);
     const textX = cellX + 14 * scale;
     ctx.fillText(digits, textX, cellY + 39 * scale);
     if (cell.suffix) {

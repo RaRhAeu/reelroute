@@ -1,5 +1,6 @@
+import { formatNumber, t } from '../i18n';
+
 const KM_PER_MILE = 1.609344;
-const distanceFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 export function formatTime(seconds: number): string {
   const safe = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
@@ -13,7 +14,7 @@ export function formatTime(seconds: number): string {
 export function formatDistance(km: number, units: 'km' | 'mi'): string {
   const safe = Number.isFinite(km) && km > 0 ? km : 0;
   const value = units === 'mi' ? safe / KM_PER_MILE : safe;
-  return `${distanceFormat.format(value)} ${units}`;
+  return `${formatNumber(value)} ${t.hud.units[units]}`;
 }
 
 export function flagEmoji(countryCode: string | undefined): string {

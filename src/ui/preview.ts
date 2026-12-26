@@ -1,4 +1,5 @@
 import { createDemoTrip } from '../data';
+import { t } from '../i18n';
 import { ASPECTS, STAGE_PIXEL_RATIO } from '../types';
 import type { AspectId, PlaybackSnapshot, Trip, TripStore } from '../types';
 import { h, setHidden, setText } from './dom';
@@ -24,21 +25,21 @@ export function createPreview(store: TripStore, onExitRecord: () => void): Previ
   const stageFrame = h('div', { class: 'rr-stage-frame' }, stage);
   const emptyTitle = h('h2', { class: 'rr-empty__title' });
   const emptyText = h('p', { class: 'rr-empty__text' });
-  const emptyDemo = h('button', { class: 'rr-btn rr-btn--accent rr-empty__demo', attrs: { type: 'button' } }, icon('spark', 16), h('span', { class: 'rr-btn__label', text: 'Load demo trip' }));
+  const emptyDemo = h('button', { class: 'rr-btn rr-btn--accent rr-empty__demo', attrs: { type: 'button' } }, icon('spark', 16), h('span', { class: 'rr-btn__label', text: t.file.demo }));
   const empty = h('div', { class: 'rr-empty' }, h('span', { class: 'rr-empty__icon' }, icon('pin', 26)), emptyTitle, emptyText, emptyDemo);
   const viewport = h('div', { class: 'rr-preview__viewport' }, stageFrame, empty);
   const formatChip = h('span', { class: 'rr-chip rr-chip--format' });
   const sizeChip = h('span', { class: 'rr-chip rr-chip--size' });
   const fpsChip = h('span', { class: 'rr-chip rr-chip--fps' });
   const scaleChip = h('span', { class: 'rr-chip rr-chip--scale' });
-  const bar = h('div', { class: 'rr-preview__bar' }, h('span', { class: 'rr-preview__heading', text: 'Preview' }), formatChip, sizeChip, fpsChip, h('span', { class: 'rr-preview__spacer' }), scaleChip);
+  const bar = h('div', { class: 'rr-preview__bar' }, h('span', { class: 'rr-preview__heading', text: t.preview.heading }), formatChip, sizeChip, fpsChip, h('span', { class: 'rr-preview__spacer' }), scaleChip);
   const hint = h(
     'div',
     { class: 'rr-record-hint' },
-    h('span', { class: 'rr-record-hint__keys', text: 'Space  play / pause   ·   F  fullscreen   ·   Esc  exit' }),
-    h('span', { class: 'rr-record-hint__touch', text: 'Tap the video to show the exit button' }),
+    h('span', { class: 'rr-record-hint__keys', text: t.preview.recordKeys }),
+    h('span', { class: 'rr-record-hint__touch', text: t.preview.recordTouch }),
   );
-  const exitRecord = h('button', { class: 'rr-record-exit', attrs: { type: 'button', 'aria-label': 'Exit record mode' } }, icon('close', 20));
+  const exitRecord = h('button', { class: 'rr-record-exit', attrs: { type: 'button', 'aria-label': t.preview.exitRecord } }, icon('close', 20));
   const el = h('main', { class: 'rr-preview' }, bar, viewport, hint, exitRecord);
 
   let aspect: AspectId = '9:16';
@@ -88,15 +89,15 @@ export function createPreview(store: TripStore, onExitRecord: () => void): Previ
       const size = ASPECTS[trip.settings.aspect];
       setText(formatChip, trip.settings.aspect);
       setText(sizeChip, `${size.width} × ${size.height}`);
-      setText(fpsChip, `${trip.settings.fps} fps`);
+      setText(fpsChip, t.camera.fps(trip.settings.fps));
       const count = trip.stops.length;
       setHidden(empty, count >= 2);
-      setText(emptyTitle, count === 0 ? 'Your route starts here' : 'One more stop to go');
+      setText(emptyTitle, count === 0 ? t.preview.emptyTitle : t.preview.oneMoreTitle);
       setText(
         emptyText,
         count === 0
-          ? 'Add at least two places in the Route tab and the camera will fly the whole trip for you.'
-          : `${trip.stops[0].name || 'Your first stop'} is on the map. Add a second place to draw the first leg.`,
+          ? t.preview.emptyText
+          : t.preview.oneMoreText(trip.stops[0].name),
       );
       setHidden(emptyDemo, count !== 0);
       if (trip.settings.aspect !== aspect) {

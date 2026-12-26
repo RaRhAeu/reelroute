@@ -1,6 +1,7 @@
 import { Player } from './app/player';
 import { createDemoTrip, createTripStore, STORAGE_KEY, takeLinkedTrip } from './data';
 import { loadFonts } from './fonts';
+import { language } from './i18n';
 import { setupTelegram } from './telegram';
 import { mountApp } from './ui';
 
@@ -21,6 +22,7 @@ function isFirstVisit(): boolean {
 async function start(): Promise<void> {
   const root = document.getElementById('app');
   if (!root) return;
+  document.documentElement.lang = language;
   await loadFonts();
   const firstVisit = isFirstVisit();
   const store = createTripStore();

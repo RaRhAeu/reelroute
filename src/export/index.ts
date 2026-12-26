@@ -8,6 +8,7 @@ import {
   WebMOutputFormat,
   canEncodeVideo,
 } from 'mediabunny';
+import { t } from '../i18n';
 import type { ExportOptions, ExportResult } from '../types';
 
 export type ExportCodec = 'avc' | 'vp9' | 'av1' | 'vp8';
@@ -93,7 +94,7 @@ function createConformer(width: number, height: number): (canvas: HTMLCanvasElem
       staging.width = width;
       staging.height = height;
       context = staging.getContext('2d', { alpha: false });
-      if (!context) throw new Error('Unable to create a 2D canvas for export.');
+      if (!context) throw new Error(t.errors.exportCanvas);
     }
     const cropOnly = canvas.width - width >= 0 && canvas.width - width <= 1 && canvas.height - height >= 0 && canvas.height - height <= 1;
     context.fillStyle = '#000000';
@@ -160,7 +161,7 @@ async function encodeWith(plan: Plan, job: Job): Promise<ExportResult> {
     throw error;
   }
   const buffer = target.buffer;
-  if (!buffer) throw new Error('The encoder produced no data.');
+  if (!buffer) throw new Error(t.errors.exportEmpty);
   const mimeType = format.mimeType;
   return { blob: new Blob([buffer], { type: mimeType }), mimeType, extension: plan.extension, codec: codec || plan.codec };
 }
@@ -202,5 +203,5 @@ export async function exportVideo(options: ExportOptions, tuning: ExportTuning =
     }
   }
   if (failure) throw failure;
-  throw new Error('This browser cannot encode video (H.264, VP9, AV1 and VP8 are all unavailable).');
+  throw new Error(t.errors.exportUnsupported);
 }
