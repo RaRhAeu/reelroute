@@ -1,0 +1,35 @@
+import { Player } from './app/player';
+import { createDemoTrip, createTripStore, STORAGE_KEY } from './data';
+import { loadFonts } from './fonts';
+import { mountApp } from './ui';
+
+declare global {
+  interface Window {
+    __reelroute?: { store: ReturnType<typeof createTripStore>; player: Player };
+  }
+}
+
+function isFirstVisit(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
+async function start(): Promise<void> {
+  const root = document.getElementById('app');
+  if (!root) return;
+  await loadFonts();
+  const firstVisit = isFirstVisit();
+  const store = createTripStore();
+  if (firstVisit || new URLSearchParams(window.location.search).has('demo')) {
+    store.set(createDemoTrip());
+  }
+  const player = new Player(store);
+  const shell = mountApp(root, store, player);
+  window.__reelroute = { store, player };
+  await player.attach(shell);
+}
+
+void start();

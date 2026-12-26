@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reelroute model bench</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #6d7885;
+        color: #f1f3f6;
+        font: 13px/1.4 system-ui, sans-serif;
+      }
+      #stage {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+      #panel {
+        position: fixed;
+        left: 12px;
+        top: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+        max-width: calc(100vw - 48px);
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(18, 21, 27, 0.82);
+      }
+      #panel a {
+        color: #9fd0ff;
+        text-decoration: none;
+      }
+      #panel a.active {
+        color: #ffffff;
+        font-weight: 600;
+      }
+      #panel .group {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      #panel label {
+        opacity: 0.7;
+      }
+      #yaw {
+        width: 64px;
+      }
+      #status {
+        flex-basis: 100%;
+        min-height: 18px;
+        font-variant-numeric: tabular-nums;
+      }
+      #status.error {
+        color: #ff9a8a;
+      }
+      body.bare #panel {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <div id="panel">
+      <div class="group" id="models"><label>Model</label></div>
+      <div class="group" id="views"><label>View</label></div>
+      <div class="group">
+        <label for="file">Custom GLB / glTF</label>
+        <input id="file" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" />
+        <label for="yaw">Yaw</label>
+        <input id="yaw" type="number" value="0" step="15" />
+      </div>
+      <div id="status"></div>
+    </div>
+    <script type="module" src="./models.ts"></script>
+  </body>
+</html>

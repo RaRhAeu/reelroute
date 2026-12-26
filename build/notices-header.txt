@@ -1,0 +1,64 @@
+REELROUTE - THIRD-PARTY NOTICES
+
+Reelroute is built on open data, open services and open-source software.
+This file lists them with their licences.
+
+========================================================================
+MAP DATA, IMAGERY AND SERVICES
+========================================================================
+
+OpenStreetMap
+  Map data (c) OpenStreetMap contributors, available under the Open
+  Database License (ODbL) 1.0.
+  https://www.openstreetmap.org/copyright
+
+OpenMapTiles
+  Vector tile schema and map styles (c) OpenMapTiles.
+  Code: BSD 3-Clause. Design: CC-BY 4.0.
+  https://openmaptiles.org/
+
+OpenFreeMap
+  Tile hosting and the Liberty, Positron and Dark styles.
+  Code: BSD 3-Clause. Design: CC-BY 4.0.
+  https://openfreemap.org/
+
+NASA Blue Marble (satellite imagery)
+  Blue Marble: Shaded Relief, NASA Earth Observatory. We acknowledge
+  the use of imagery provided by services from NASA's Global Imagery
+  Browse Services (GIBS), part of NASA's Earth Science Data and
+  Information System (ESDIS). NASA does not endorse Reelroute.
+  https://www.earthdata.nasa.gov/gibs
+
+Natural Earth
+  Land polygons used for sea routing, via the world-atlas package.
+  Public domain.
+  https://www.naturalearthdata.com/
+
+Noto Sans
+  Map label glyphs served by OpenFreeMap.
+  SIL Open Font License 1.1.
+  https://github.com/notofonts/noto-fonts
+
+Twemoji
+  Country flag artwork in the "Twemoji Country Flags" font.
+  Copyright Twitter, Inc and other contributors. Graphics licensed
+  under CC-BY 4.0.
+  https://github.com/twitter/twemoji
+  https://creativecommons.org/licenses/by/4.0/
+
+Photon
+  Place search by Photon (komoot), based on OpenStreetMap data.
+  https://photon.komoot.io/
+
+Geoapify
+  Road routing and place search. Powered by Geoapify.
+  https://www.geoapify.com/
+
+========================================================================
+SOFTWARE
+========================================================================
+
+The packages below are distributed with Reelroute in bundled form.
+
+mediabunny is used unmodified under the Mozilla Public License 2.0. Its
+source code is available from the source link in its entry below.

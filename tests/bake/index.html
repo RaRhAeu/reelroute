@@ -1,0 +1,139 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>bake</title>
+    <style>
+      body { margin: 0; background: #456; }
+      iframe { width: 640px; height: 640px; border: 0; }
+    </style>
+    <script src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
+  </head>
+  <body>
+    <iframe id="viewer" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe>
+    <script>
+      const uid = new URLSearchParams(location.search).get('uid');
+      window.__bake = { ready: false, error: null, api: null };
+      const client = new Sketchfab(document.getElementById('viewer'));
+      client.init(uid, {
+        transparent: 1,
+        autostart: 1,
+        preload: 1,
+        camera: 0,
+        ui_infos: 0,
+        ui_controls: 0,
+        ui_stop: 0,
+        ui_hint: 0,
+        ui_watermark: 0,
+        success: (api) => {
+          window.__bake.api = api;
+          api.start();
+          api.addEventListener('viewerready', () => {
+            window.__bake.ready = true;
+          });
+        },
+        error: () => {
+          window.__bake.error = 'init failed';
+        },
+      });
+      const call = (name, ...args) =>
+        new Promise((resolve, reject) => {
+          window.__bake.api[name](...args, (error, result) => (error ? reject(new Error(String(error))) : resolve(result)));
+        });
+      window.__bake.call = call;
+
+      const SHOT = 512;
+      const FRAME = 256;
+      const BODY = 200;
+      const COLUMNS = 8;
+      const FOV = 6;
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const loadImage = (url) =>
+        new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = () => reject(new Error('image failed'));
+          image.src = url;
+        });
+      const pose = { target: [0, 0, 0], distance: 1 };
+      async function shot(yaw, elevation) {
+        const t = (yaw * Math.PI) / 180;
+        const e = (elevation * Math.PI) / 180;
+        const { target, distance } = pose;
+        const eye = [
+          target[0] + distance * Math.cos(e) * Math.sin(t),
+          target[1] - distance * Math.cos(e) * Math.cos(t),
+          target[2] + distance * Math.sin(e),
+        ];
+        await call('setCameraLookAt', eye, target, 0);
+        await sleep(90);
+        return loadImage(await call('getScreenShot', SHOT, SHOT, 'image/png'));
+      }
+      function bounds(image) {
+        const canvas = document.createElement('canvas');
+        canvas.width = SHOT;
+        canvas.height = SHOT;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        context.drawImage(image, 0, 0, SHOT, SHOT);
+        const data = context.getImageData(0, 0, SHOT, SHOT).data;
+        let left = SHOT, right = -1, top = SHOT, bottom = -1;
+        for (let y = 0; y < SHOT; y += 1) {
+          for (let x = 0; x < SHOT; x += 1) {
+            if (data[(y * SHOT + x) * 4 + 3] > 24) {
+              if (x < left) left = x;
+              if (x > right) right = x;
+              if (y < top) top = y;
+              if (y > bottom) bottom = y;
+            }
+          }
+        }
+        return { left, right, top, bottom };
+      }
+      const unit = () => (2 * pose.distance * Math.tan((FOV * Math.PI) / 360)) / SHOT;
+      async function calibrate() {
+        try {
+          window.__bake.api.setEnableCameraConstraints(false, { preventCameraConstraintsFocus: true });
+        } catch (error) {
+          window.__bake.note = String(error);
+        }
+        const start = await call('getCameraLookAt');
+        const reach = Math.hypot(start.position[0] - start.target[0], start.position[1] - start.target[1], start.position[2] - start.target[2]);
+        await call('setFov', FOV);
+        pose.target = [...start.target];
+        pose.distance = reach * 24;
+        const report = [];
+        for (let round = 0; round < 3; round += 1) {
+          const above = bounds(await shot(0, 89.5));
+          let u = unit();
+          pose.target[0] += ((above.left + above.right) / 2 - SHOT / 2) * u;
+          pose.target[1] -= ((above.top + above.bottom) / 2 - SHOT / 2) * u;
+          const length = (above.bottom - above.top) * u;
+          const width = (above.right - above.left) * u;
+          const side = bounds(await shot(90, 0.5));
+          pose.target[2] -= (side.bottom - SHOT / 2) * u;
+          const height = (side.bottom - side.top) * u;
+          const target = length / ((BODY * SHOT) / FRAME);
+          pose.distance = (target * SHOT) / (2 * Math.tan((FOV * Math.PI) / 360));
+          report.push({ above, side, length, width, height, distance: pose.distance, target: [...pose.target] });
+        }
+        return report;
+      }
+      async function row(elevation, count) {
+        const rows = Math.ceil(count / COLUMNS);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.min(count, COLUMNS) * FRAME;
+        canvas.height = rows * FRAME;
+        const context = canvas.getContext('2d');
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = 'high';
+        for (let index = 0; index < count; index += 1) {
+          const image = await shot((index * 360) / count, elevation);
+          context.drawImage(image, (index % COLUMNS) * FRAME, Math.floor(index / COLUMNS) * FRAME, FRAME, FRAME);
+        }
+        return { webp: canvas.toDataURL('image/webp', 0.93), png: canvas.toDataURL('image/png') };
+      }
+      window.__bake.calibrate = calibrate;
+      window.__bake.row = row;
+    </script>
+  </body>
+</html>
