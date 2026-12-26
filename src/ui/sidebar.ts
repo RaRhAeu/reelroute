@@ -351,6 +351,7 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
     setHidden(modelFile, !has);
     setHidden(modelEmpty, has);
     setText(modelName, loadedModel ?? '');
+    itinerary.setCustomCarAvailable(has);
     setText(modelButtonLabel, modelBusy ? 'Loading model…' : has ? 'Replace 3D model' : 'Use my own 3D model');
     modelButton.disabled = modelBusy;
     rotateButton.disabled = !has || modelBusy;

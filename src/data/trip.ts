@@ -35,7 +35,7 @@ function defaultSettings(): TripSettings {
     showSummary: true,
     showMapBorders: true,
     showMapCountries: true,
-    mapCities: 'all',
+    mapCities: 'capitals',
     carColor: '#d62839',
     customCarYaw: 0,
     units: 'km',

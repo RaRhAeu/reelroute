@@ -46,6 +46,7 @@ interface LegRow {
 export interface Itinerary {
   el: HTMLElement;
   sync(trip: Trip): void;
+  setCustomCarAvailable(available: boolean): void;
 }
 
 export function moveStop(store: TripStore, id: string, insertAt: number): void {
@@ -76,6 +77,8 @@ export function createItinerary(store: TripStore): Itinerary {
   const legRows = new Map<string, LegRow>();
   let draggingId: string | null = null;
   let insertLegId: string | null = null;
+  let customCarAvailable = false;
+  let lastTrip: Trip | null = null;
 
   const closeInsert = (): void => {
     if (insertLegId === null) {
@@ -350,6 +353,7 @@ export function createItinerary(store: TripStore): Itinerary {
   };
 
   const sync = (trip: Trip): void => {
+    lastTrip = trip;
     const desired: HTMLElement[] = [];
     const liveStops = new Set<string>();
     const liveLegs = new Set<string>();
@@ -372,7 +376,7 @@ export function createItinerary(store: TripStore): Itinerary {
         liveLegs.add(leg.id);
         legRow.modes.set(leg.mode);
         legRow.car.set(leg.customVehicle === true ? 'custom' : 'default');
-        setHidden(legRow.car.el, leg.mode !== 'car');
+        setHidden(legRow.car.el, leg.mode !== 'car' || !customCarAvailable);
         legRow.el.dataset.mode = leg.mode;
         legRow.el.dataset.index = String(index);
         legRow.el.dataset.customVehicle = String(leg.customVehicle === true);
@@ -397,7 +401,17 @@ export function createItinerary(store: TripStore): Itinerary {
     setHidden(list, trip.stops.length === 0);
   };
 
-  return { el, sync };
+  const setCustomCarAvailable = (available: boolean): void => {
+    if (available === customCarAvailable) {
+      return;
+    }
+    customCarAvailable = available;
+    if (lastTrip) {
+      sync(lastTrip);
+    }
+  };
+
+  return { el, sync, setCustomCarAvailable };
 }
 
 export function addStop(store: TripStore, place: StopPlace, index?: number): void {

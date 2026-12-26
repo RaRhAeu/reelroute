@@ -87,7 +87,7 @@ const defaults = await page.evaluate(() => window.__data.createDefaultTrip());
 check.ok(defaults.stops.length === 0 && defaults.legs.length === 0, 'default: empty trip');
 const ds = defaults.settings;
 check.ok(
-  ds.title === '' && ds.aspect === '9:16' && ds.mapStyle === 'satellite' && ds.carColor === '#d62839' && ds.speed === 1 && ds.vehicleScale === 1 && ds.zoomOffset === 0 && ds.rotateCamera === true && ds.units === 'km' && ds.fps === 30 && ds.showTitle && ds.showLabels && ds.showFlags && ds.showDistance && ds.showMapBorders && ds.showMapCountries && ds.mapCities === 'all' && ds.pitch >= 40 && ds.pitch <= 60 && ds.lineWidth >= 3 && ds.lineWidth <= 5 && /^#[0-9a-f]{6}$/.test(ds.lineColor),
+  ds.title === '' && ds.aspect === '9:16' && ds.mapStyle === 'satellite' && ds.carColor === '#d62839' && ds.speed === 1 && ds.vehicleScale === 1 && ds.zoomOffset === 0 && ds.rotateCamera === true && ds.units === 'km' && ds.fps === 30 && ds.showTitle && ds.showLabels && ds.showFlags && ds.showDistance && ds.showMapBorders && ds.showMapCountries && ds.mapCities === 'capitals' && ds.pitch >= 40 && ds.pitch <= 60 && ds.lineWidth >= 3 && ds.lineWidth <= 5 && /^#[0-9a-f]{6}$/.test(ds.lineColor),
   'default: settings',
   ds,
 );
@@ -107,9 +107,9 @@ const mapDetails = await page.evaluate(() => {
 });
 check.ok(mapDetails.legacyOffSatellite === 'false,false,none', 'map details: old satellite trip with labels off keeps borders and names off', mapDetails);
 check.ok(mapDetails.legacyOffStreets === 'true,false,none', 'map details: old streets trip with labels off keeps its borders', mapDetails);
-check.ok(mapDetails.legacyOn === 'true,true,all', 'map details: old trip with labels on shows everything', mapDetails);
+check.ok(mapDetails.legacyOn === 'true,true,capitals', 'map details: old trip with labels on uses default map details', mapDetails);
 check.ok(mapDetails.explicit === 'true,true,capitals', 'map details: new settings win over the old flag', mapDetails);
-check.ok(mapDetails.invalid === 'true,true,all', 'map details: unknown city mode falls back to all', mapDetails);
+check.ok(mapDetails.invalid === 'true,true,capitals', 'map details: unknown city mode falls back to capitals', mapDetails);
 
 routingRequests = 0;
 const demoLegs = await summarize(demo);

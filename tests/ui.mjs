@@ -126,7 +126,12 @@ for (const mode of ['car', 'train', 'boat', 'walk', 'plane']) {
   check.ok((await page.getAttribute(`.rr-leg[data-index="1"] [data-setting="legMode"] [data-value="${mode}"]`, 'aria-checked')) === 'true', `leg mode ${mode} highlighted`);
 }
 await legMode(0, 'car');
-check.ok(await page.isVisible('.rr-leg[data-index="0"] [data-setting="legCar"]'), 'car choice shown on a car leg');
+check.ok(await page.isHidden('.rr-leg[data-index="0"] [data-setting="legCar"]'), 'car choice hidden without a custom model');
+await tab('vehicle');
+await page.setInputFiles('.rr-model-input', { name: 'leg-coupe.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('glTF-mock') });
+await page.waitForFunction(() => window.__playback.snapshot().customCarName === 'leg-coupe.glb');
+await tab('route');
+check.ok(await page.isVisible('.rr-leg[data-index="0"] [data-setting="legCar"]'), 'car choice shown on a car leg with a custom model');
 check.ok((await page.getAttribute('.rr-leg[data-index="0"] [data-setting="legCar"] [data-value="default"]', 'aria-checked')) === 'true', 'default car preselected');
 check.ok((await page.textContent('.rr-leg[data-index="0"] [data-setting="legCar"]')).includes('Default car') && (await page.textContent('.rr-leg[data-index="0"] [data-setting="legCar"]')).includes('My car'), 'car choice labels');
 await legCar(0, 'custom');
@@ -141,6 +146,11 @@ check.ok((await trip()).legs[0].customVehicle === undefined, 'returning to car s
 await legCar(0, 'custom');
 await legMode(2, 'boat');
 await shot('ui-12-legs');
+await tab('vehicle');
+await page.click('.rr-btn-remove-model');
+await page.waitForFunction(() => window.__playback.snapshot().customCarName === null);
+await tab('route');
+check.ok(await page.isHidden('.rr-leg[data-index="0"] [data-setting="legCar"]'), 'car choice hidden again once the model is removed');
 
 const nameInput = page.locator('.rr-stop[data-index="1"] .rr-stop__name');
 await nameInput.click();
@@ -357,7 +367,7 @@ check.ok((await page.textContent('.rr-model__name')) === 'white-coupe.glb', 'pre
 await page.click('.rr-btn-remove-model');
 await page.waitForFunction(() => window.__playback.snapshot().customCarName === null);
 await page.waitForSelector('.rr-model__empty:not([hidden])');
-check.ok((await calls()).includes('setCustomCarModel:null'), 'remove calls setCustomCarModel(null)');
+check.ok((await calls()).at(-1) === 'setCustomCarModel:null', 'remove calls setCustomCarModel(null)');
 await page.setInputFiles('.rr-model-input', { name: 'scene.gltf', mimeType: 'model/gltf+json', buffer: Buffer.from('{}') });
 await page.waitForFunction(() => window.__playback.snapshot().customCarName === 'scene.gltf');
 
