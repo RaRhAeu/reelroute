@@ -18,6 +18,9 @@ export const ASPECTS: Record<AspectId, StageSize> = {
   '16:9': { width: 1920, height: 1080 },
 };
 export const STAGE_PIXEL_RATIO = 2;
+export const MAX_SUMMARY_SECTIONS = 4;
+export const SUMMARY_SECTION_LABEL_LENGTH = 40;
+export const SUMMARY_SECTION_COUNT_LENGTH = 12;
 
 export interface Stop {
   id: string;
@@ -32,6 +35,12 @@ export interface Leg {
   id: string;
   mode: TransportMode;
   customVehicle?: boolean;
+}
+
+export interface SummarySection {
+  id: string;
+  label: string;
+  count: string;
 }
 
 export interface TripSettings {
@@ -52,6 +61,7 @@ export interface TripSettings {
   showFlags: boolean;
   showDistance: boolean;
   showSummary: boolean;
+  summarySections: SummarySection[];
   showMapBorders: boolean;
   showMapCountries: boolean;
   mapCities: MapCitiesId;

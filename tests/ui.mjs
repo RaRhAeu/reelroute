@@ -311,6 +311,28 @@ for (const key of ['showTitle', 'showLabels', 'showFlags', 'showDistance', 'show
 }
 await page.locator('.rr-toggle', { has: page.locator('[data-setting="showFlags"]') }).locator('.rr-toggle__label').click();
 check.ok((await trip()).settings.showFlags === true, 'toggle back on by its label');
+const sections = async () => (await trip()).settings.summarySections;
+const sectionRows = () => page.locator('.rr-section').count();
+await page.locator('.rr-btn-add-section').scrollIntoViewIfNeeded();
+check.ok((await sections()).length === 0 && (await sectionRows()) === 0, 'no summary sections by default');
+await page.click('.rr-btn-add-section');
+check.ok((await sections()).length === 1 && (await sectionRows()) === 1, 'add section creates a row', await sections());
+check.ok(await page.evaluate(() => document.activeElement?.dataset.setting === 'sectionLabel'), 'new section label is focused');
+await page.keyboard.type('Apple watches lost');
+check.ok(await page.evaluate(() => document.activeElement?.dataset.setting === 'sectionLabel' && document.activeElement.value === 'Apple watches lost'), 'section label typing keeps focus');
+await page.locator('[data-setting="sectionCount"]').first().pressSequentially('2');
+current = await sections();
+check.ok(current.length === 1 && current[0].label === 'Apple watches lost' && current[0].count === '2' && current[0].id.length > 0, 'section label and count written to the store', current);
+for (let index = 0; index < 3; index += 1) await page.click('.rr-btn-add-section');
+check.ok((await sections()).length === 4 && (await sectionRows()) === 4 && (await page.isDisabled('.rr-btn-add-section')), 'sections are capped at four');
+await page.locator('.rr-section__remove').nth(3).click();
+await page.locator('.rr-section__remove').nth(2).click();
+check.ok((await sections()).length === 2 && (await sectionRows()) === 2 && (await page.isEnabled('.rr-btn-add-section')), 'remove section');
+await page.locator('[data-setting="sectionLabel"]').nth(1).pressSequentially('Sunsets watched');
+await page.locator('[data-setting="sectionCount"]').nth(1).pressSequentially('a lot');
+current = await sections();
+check.ok(current[0].label === 'Apple watches lost' && current[1].label === 'Sunsets watched' && current[1].count === 'a lot', 'second section takes free text', current);
+check.ok((await page.locator('[data-setting="sectionCount"]').nth(1).getAttribute('maxlength')) === '12' && (await page.locator('[data-setting="sectionLabel"]').nth(1).getAttribute('maxlength')) === '40', 'section inputs are length limited');
 for (const value of ['none', 'capitals', 'all']) {
   await page.click(`[data-setting="mapCities"] [data-value="${value}"]`);
   check.ok((await trip()).settings.mapCities === value, `city names ${value}`);
@@ -398,6 +420,7 @@ check.ok((await trip()).stops.length === 3 && /again/.test(await page.textConten
 await page.click('.rr-btn-clear');
 current = await trip();
 check.ok(current.stops.length === 0 && current.legs.length === 0 && current.settings.title === '' && current.settings.lineWidth === 7.5, 'clear removes stops and keeps the look', current.settings);
+check.ok(current.settings.summarySections.length === 0 && saved.settings.summarySections.length === 2, 'clear removes the summary sections', current.settings.summarySections);
 check.ok(await page.isVisible('.rr-empty'), 'empty state returns after clearing');
 check.ok(await page.isVisible('.rr-stops-empty'), 'sidebar empty hint returns after clearing');
 
@@ -412,6 +435,14 @@ await page.setInputFiles('.rr-import-input', { name: 'partial.json', mimeType: '
 await page.waitForFunction(() => window.__store.get().stops.length === 2);
 current = await trip();
 check.ok(current.legs.length === 1 && current.legs[0].mode === 'plane' && current.settings.aspect === '9:16' && current.stops.every((s) => s.id), 'partial import is completed with defaults', current);
+check.ok(Array.isArray(current.settings.summarySections) && current.settings.summarySections.length === 0, 'import without sections gets an empty list', current.settings.summarySections);
+const rawSections = [{ id: 'a', label: 'Ferries', count: 3 }, { id: 'a', label: 'L'.repeat(60), count: 'C'.repeat(30) }, 'nope', { label: 'Third' }, { label: 'Fourth', count: true }, { label: 'Fifth', count: '5' }, { label: 'Sixth', count: '6' }];
+await page.setInputFiles('.rr-import-input', { name: 'sections.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ stops: current.stops, settings: { summarySections: rawSections } })) });
+await page.waitForFunction(() => window.__store.get().settings.summarySections.length > 0);
+current = await trip();
+const imported = current.settings.summarySections;
+check.ok(current.stops.length === 2 && imported.length === 4 && new Set(imported.map((s) => s.id)).size === 4, 'imported sections are capped with unique ids', imported);
+check.ok(imported[0].count === '3' && imported[1].label.length === 40 && imported[1].count.length === 12 && imported[2].label === 'Third' && imported[2].count === '' && imported[3].count === '', 'imported sections are sanitized', imported);
 
 await page.click('.rr-btn-demo');
 check.ok((await trip()).stops.length === 2, 'demo asks before replacing a trip');

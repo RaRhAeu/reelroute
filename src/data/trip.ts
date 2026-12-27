@@ -1,6 +1,6 @@
 import { t } from '../i18n';
-import { ASPECTS, MAP_CITIES, MAP_STYLES, TRANSPORT_MODES } from '../types';
-import type { AspectId, Leg, MapCitiesId, MapStyleId, Stop, TransportMode, Trip, TripSettings, TripStore } from '../types';
+import { ASPECTS, MAP_CITIES, MAP_STYLES, MAX_SUMMARY_SECTIONS, SUMMARY_SECTION_COUNT_LENGTH, SUMMARY_SECTION_LABEL_LENGTH, TRANSPORT_MODES } from '../types';
+import type { AspectId, Leg, MapCitiesId, MapStyleId, Stop, SummarySection, TransportMode, Trip, TripSettings, TripStore } from '../types';
 import { wrapLongitude } from './geo';
 
 export const STORAGE_KEY = 'reelroute.trip.v1';
@@ -34,6 +34,7 @@ function defaultSettings(): TripSettings {
     showFlags: true,
     showDistance: true,
     showSummary: true,
+    summarySections: [],
     showMapBorders: true,
     showMapCountries: true,
     mapCities: 'capitals',
@@ -95,6 +96,34 @@ function oneOf<T extends string>(value: unknown, options: readonly T[], fallback
   return typeof value === 'string' && (options as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
+function sectionCount(value: unknown): string {
+  return typeof value === 'number' && Number.isFinite(value) ? String(value) : text(value, '');
+}
+
+function sanitizeSummarySections(input: unknown): SummarySection[] {
+  if (!Array.isArray(input)) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const sections: SummarySection[] = [];
+  for (const raw of input) {
+    if (!isRecord(raw)) {
+      continue;
+    }
+    let id = typeof raw.id === 'string' && raw.id.length > 0 ? raw.id : createId('section');
+    if (seen.has(id)) {
+      id = createId('section');
+    }
+    seen.add(id);
+    sections.push({
+      id,
+      label: text(raw.label, '').slice(0, SUMMARY_SECTION_LABEL_LENGTH),
+      count: sectionCount(raw.count).slice(0, SUMMARY_SECTION_COUNT_LENGTH),
+    });
+  }
+  return sections.slice(0, MAX_SUMMARY_SECTIONS);
+}
+
 function sanitizeSettings(input: unknown): TripSettings {
   const base = defaultSettings();
   const raw = isRecord(input) ? input : {};
@@ -118,6 +147,7 @@ function sanitizeSettings(input: unknown): TripSettings {
     showFlags: flag(raw.showFlags, base.showFlags),
     showDistance: flag(raw.showDistance, base.showDistance),
     showSummary: flag(raw.showSummary, base.showSummary),
+    summarySections: sanitizeSummarySections(raw.summarySections),
     showMapBorders: flag(raw.showMapBorders, mapStyle === 'satellite' ? legacyMapLabels : base.showMapBorders),
     showMapCountries: flag(raw.showMapCountries, legacyMapLabels),
     mapCities: oneOf<MapCitiesId>(raw.mapCities, MAP_CITIES, legacyMapLabels ? base.mapCities : 'none'),

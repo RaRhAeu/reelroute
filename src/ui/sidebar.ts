@@ -9,6 +9,7 @@ import { icon, logoMark } from './icons';
 import { addStop, createItinerary } from './itinerary';
 import { createLanguageSelect } from './language';
 import { createPlaceSearch } from './search';
+import { createSummarySections } from './sections';
 import { createSupport } from './support';
 
 type TabId = 'route' | 'look' | 'camera' | 'vehicle';
@@ -98,6 +99,7 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
   );
 
   const itinerary = createItinerary(store);
+  const sections = createSummarySections(store);
   const search = createPlaceSearch({
     id: 'rr-search',
     placeholder: t.route.addStopPlaceholder,
@@ -126,6 +128,7 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
       draft.legs = [];
       draft.settings.title = '';
       draft.settings.subtitle = '';
+      draft.settings.summarySections = [];
     });
     setFileStatus(t.file.cleared);
   });
@@ -230,6 +233,7 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
       bind(toggle({ name: 'showDistance', label: t.look.distance, hint: t.look.distanceHint, onChange: (value) => patch((s) => { s.showDistance = value; }) }), (s) => s.showDistance),
       bind(toggle({ name: 'showSummary', label: t.look.summary, hint: t.look.summaryHint, onChange: (value) => patch((s) => { s.showSummary = value; }) }), (s) => s.showSummary),
     ),
+    group(t.look.sections, sections.el, h('p', { class: 'rr-note', text: t.look.sectionsNote })),
     group(
       t.look.mapDetails,
       bind(toggle({ name: 'showMapBorders', label: t.look.borders, hint: t.look.bordersHint, onChange: (value) => patch((s) => { s.showMapBorders = value; }) }), (s) => s.showMapBorders),
@@ -450,10 +454,11 @@ export function createSidebar(store: TripStore, playback: PlaybackApi): Sidebar 
         syncer(trip);
       }
       itinerary.sync(trip);
+      sections.sync(trip);
       const count = trip.stops.length;
       setText(summary, t.brand.stops(count));
       demoButton.setNeedsConfirm(count > 0);
-      clearButton.el.disabled = count === 0 && trip.settings.title.length === 0 && trip.settings.subtitle.length === 0;
+      clearButton.el.disabled = count === 0 && trip.settings.title.length === 0 && trip.settings.subtitle.length === 0 && trip.settings.summarySections.length === 0;
     },
     syncPlayback(snapshot) {
       languageSelect.syncPlayback(snapshot);

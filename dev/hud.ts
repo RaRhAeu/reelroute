@@ -131,6 +131,13 @@ const trip: Trip = {
     showFlags: flag('showFlags', true),
     showDistance: flag('showDistance', true),
     showSummary: true,
+    summarySections: (params.get('sections') ?? '')
+      .split('|')
+      .filter((entry) => entry.length > 0)
+      .map((entry, index) => {
+        const [label, count = ''] = entry.split(':');
+        return { id: `section-${index}`, label, count };
+      }),
     showMapBorders: true,
     showMapCountries: true,
     mapCities: 'all',
@@ -310,6 +317,7 @@ const hudCtx = context(hudCanvas, true);
 let currentTime = Math.min(DURATION, Math.max(0, Number(params.get('t') ?? 0) || 0));
 let playing = false;
 let playOrigin = 0;
+const summarySeconds = params.has('summary') ? Number(params.get('summary')) || 0 : null;
 
 function view(): HudView {
   const { width, height } = stageSize();
@@ -332,7 +340,7 @@ function render(time: number): FrameState {
   const size = view();
   backgroundCtx.setTransform(STAGE_PIXEL_RATIO, 0, 0, STAGE_PIXEL_RATIO, 0, 0);
   paintBackdrop(backgroundCtx, frame, size.width, size.height);
-  drawHud(hudCtx, frame, trip, size);
+  drawHud(hudCtx, frame, trip, size, { summarySeconds, credit: null });
   return frame;
 }
 

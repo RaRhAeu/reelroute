@@ -228,6 +228,7 @@ const settings: TripSettings = {
   showFlags: true,
   showDistance: true,
   showSummary: true,
+  summarySections: [],
   showMapBorders: (params.get('borders') ?? params.get('labels')) !== '0',
   showMapCountries: (params.get('countries') ?? params.get('labels')) !== '0',
   mapCities: MAP_CITIES.find((value) => value === params.get('cities')) ?? (params.get('labels') !== '0' ? 'all' : 'none'),

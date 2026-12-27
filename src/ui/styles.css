@@ -724,6 +724,34 @@ body {
   pointer-events: none;
 }
 
+.rr-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rr-sections__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rr-sections__list:empty {
+  display: none;
+}
+
+.rr-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.rr-section .rr-input {
+  width: 100%;
+  min-width: 0;
+}
+
 .rr-iconbtn {
   display: inline-flex;
   align-items: center;
